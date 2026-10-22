@@ -490,7 +490,7 @@ export default function App() {
                 <div className="todo-top">
                   <div className="row between">
                     <h3>
-                      {dayWord}의 할 일
+                      {Number(date.slice(5, 7))}월 {Number(date.slice(8, 10))}일의 할 일
                       {" "}
                       <span className="count">{current.length}</span>
                     </h3>
