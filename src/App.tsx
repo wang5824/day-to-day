@@ -22,6 +22,7 @@ import { supabase, configError, message, rpc, type FriendSummary } from "./api";
 import {
   dateKey,
   dateLabel,
+  relativeDayLabel,
   shiftDay,
   stats,
   toggleItem,
@@ -490,7 +491,7 @@ export default function App() {
                 <div className="todo-top">
                   <div className="row between">
                     <h3>
-                      {Number(date.slice(5, 7))}월 {Number(date.slice(8, 10))}일의 할 일
+                      {relativeDayLabel(date)}의 할 일
                       {" "}
                       <span className="count">{current.length}</span>
                     </h3>

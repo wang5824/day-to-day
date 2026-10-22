@@ -110,6 +110,14 @@ export function dateLabel(s: string): string {
     weekday: "long",
   });
 }
+export function relativeDayLabel(date: string, today = dateKey()): string {
+  // Date-only ISO strings use UTC, keeping day counts stable across DST changes.
+  const days = (Date.parse(date) - Date.parse(today)) / 86_400_000;
+  if (days === 0) return "오늘";
+  if (days === -1) return "어제";
+  if (days === 1) return "내일";
+  return days < 0 ? `${-days}일 전` : `${days}일 후`;
+}
 export function monthDays(year: number, month: number): string[] {
   const first = new Date(year, month, 1, 12);
   const start = shiftDay(dateKey(first), -first.getDay());
