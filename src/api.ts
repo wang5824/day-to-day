@@ -19,6 +19,19 @@ export const configError =
         : null;
 export const supabase =
   url && key && !configError ? createClient(url, key) : null;
+export async function getLoginProviders(signal?: AbortSignal) {
+  if (!supabase || !url || !key) throw Error("로그인 연결 설정을 확인해줘.");
+  const response = await fetch(`${url.replace(/\/$/, "")}/auth/v1/settings`, {
+    headers: { apikey: key },
+    signal: signal ?? AbortSignal.timeout(10000),
+    cache: "no-store",
+  });
+  if (!response.ok) throw Error("로그인 정보를 확인하지 못했어. 잠시 후 다시 시도해줘.");
+  const settings = await response.json();
+  if (!settings.external || typeof settings.external !== "object")
+    throw Error("로그인 정보를 확인하지 못했어. 잠시 후 다시 시도해줘.");
+  return { google: settings.external.google === true, email: settings.external.email === true };
+}
 export type Profile = {
   id: string;
   display_name: string;

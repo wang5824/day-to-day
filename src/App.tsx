@@ -48,6 +48,7 @@ import { Calendar, Timeline, Routines } from "./PlannerViews";
 import { TaskBoard } from "./TaskBoard";
 import { taskPlan, savePlan, saveTask, deleteTask, toggleTask } from "./tasks";
 import { Journal } from "./Journal";
+import { Login } from "./Login";
 import { FriendsPage, FriendStrip, FriendDetails, useFriends } from "./Friends";
 type Page = "today" | "calendar" | "timeline" | "notes" | "journal" | "friends";
 const NAV = [
@@ -66,80 +67,6 @@ const TITLES: Record<Page, string> = {
   journal: "오늘을 기록하고, 내일로.",
   friends: "함께라서, 더 꾸준하게.",
 };
-function Login() {
-  const [email, setEmail] = useState(""),
-    [busy, setBusy] = useState(false),
-    [notice, setNotice] = useState("");
-  return (
-    <div className="login-screen">
-      <div className="login-card">
-        <CalendarCheck className="login-icon" size={46} />
-        <div className="wordmark">day to day</div>
-        <p>조금 더 나다운 하루.</p>
-        <h1>나의 하루가 모이는 곳.</h1>
-        <p className="hint">
-          계획부터 실천까지, 차곡차곡 쌓이는 나의 기록.
-          <br />
-          로그인하고 어디서든 이어가봐.
-        </p>
-        <button
-          className="primary full"
-          disabled={busy}
-          onClick={async () => {
-            setBusy(true);
-            const { error } = await supabase!.auth.signInWithOAuth({
-              provider: "google",
-              options: { redirectTo: window.location.origin },
-            });
-            if (error) {
-              setNotice(message(error));
-              setBusy(false);
-            }
-          }}
-        >
-          Google 계정으로 시작하기
-        </button>
-        <div className="divider">또는</div>
-        <form
-          onSubmit={async (e) => {
-            e.preventDefault();
-            setBusy(true);
-            const { error } = await supabase!.auth.signInWithOtp({
-              email: email.trim(),
-              options: { emailRedirectTo: window.location.origin },
-            });
-            setNotice(
-              error
-                ? message(error)
-                : "이메일로 로그인 링크를 보냈어. 메일함을 확인해줘.",
-            );
-            setBusy(false);
-          }}
-        >
-          <label>
-            이메일 주소
-            <input
-              type="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              required
-              placeholder="you@example.com"
-            />
-          </label>
-          <button className="outline full" disabled={busy}>
-            이메일로 로그인 링크 받기
-          </button>
-        </form>
-        {notice && (
-          <p role="status" className="hint">
-            {notice}
-          </p>
-        )}
-        <p className="tiny muted">일지와 사진은 나만 볼 수 있어.</p>
-      </div>
-    </div>
-  );
-}
 export default function App() {
   const planner = usePlanner(),
     {
@@ -537,7 +464,6 @@ export default function App() {
                   data={data}
                   date={date}
                   setDate={selectDate}
-                  userId={profile.id}
                   commit={commit}
                   busy={busy}
                   onDirty={onDirty}

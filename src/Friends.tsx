@@ -206,7 +206,7 @@ export function FriendsPage({
       </div>
       <p className="hint">
         친구도 이 사이트에 로그인한 뒤 코드를 교환해줘. 수락하면 선택한 날의
-        계획 개수·달성률·완료한 계획 시간이 서로 보여. 일지와 사진, 메모는 계속
+        계획 개수·달성률·완료한 계획 시간이 서로 보여. 일지와 메모는 계속
         나만 볼 수 있어.
       </p>
       <label className="switch-row share-row">

@@ -18,7 +18,6 @@ React 19 · TypeScript · Vite로 구현했으며, 브라우저 저장 모드와
 | 반복 루틴 | 매일·요일별·매월·매년 반복, 날짜별 완료 기록 |
 | 카테고리 | 이름·색상 관리, 삭제한 분류의 계획은 미분류로 유지 |
 | 하루의 일지 | 날짜별 기분과 글, 지난 기록, 저장하지 않은 내용이 있을 때 이동 확인 |
-| 사진 | 날짜별 최대 3장, 압축 저장·열람·삭제 |
 | 집중 타이머 | 시간 설정, 시작·일시정지·초기화, 새로고침 복원, 종료 소리·브라우저 알림 |
 | 계정·친구 | Supabase 연결 시 Google·이메일 로그인, 기기 간 동기화, 친구 요청·응원·활동 공유 |
 | UI | 크림·민트색 카드, 마감 배지·진행 표시, 모바일 대응, 짧은 전환 효과와 동작 줄이기 지원 |
@@ -46,7 +45,6 @@ npm run dev
 | 설정 | Supabase 환경변수 두 개 모두 비움 | URL과 publishable key 모두 설정 |
 | 로그인 | 필요 없음 | Google 또는 이메일 링크 |
 | 계획·과제·루틴·일지 | localStorage | 계정별 데이터베이스 문서 |
-| 사진 | IndexedDB | 비공개 Storage 버킷 |
 | 다른 기기와 동기화 | 지원하지 않음 | 같은 계정으로 이용 가능 |
 | 친구 기능 | 사용 불가 | 요청·연결·응원·활동 공유 |
 
@@ -99,7 +97,7 @@ npm run dev
 
 ### 날짜와 반복 일정
 
-시간을 지정하지 않은 계획은 **시간 미정**으로 표시합니다. 오늘의 타임라인에는 현재 시간선과 **현재 시간으로** 버튼이 나타나며, 시간선은 30초마다 또는 창으로 돌아올 때 갱신됩니다. 계획·일지·사진의 안내 문구는 선택 날짜에 맞춰 표시합니다.
+시간을 지정하지 않은 계획은 **시간 미정**으로 표시합니다. 오늘의 타임라인에는 현재 시간선과 **현재 시간으로** 버튼이 나타나며, 시간선은 30초마다 또는 창으로 돌아올 때 갱신됩니다. 계획·일지의 안내 문구는 선택 날짜에 맞춰 표시합니다.
 
 매월 31일 루틴은 해당 날짜가 없는 달의 마지막 날에 표시합니다. 2월 29일 연간 루틴도 평년에는 2월 마지막 날에 표시합니다. 루틴 편집은 반복 설정 전체에 적용하며, 완료 여부는 날짜별로 기록합니다.
 
@@ -115,7 +113,7 @@ npm run dev
 - 실제 데이터베이스에서 저장·조회, revision 충돌, 사용자 간 데이터 격리를 검증했습니다. 테스트 데이터는 트랜잭션을 되돌려 남기지 않았습니다.
 - 실제 운영 사이트의 로그인 화면, 모바일 표시, Supabase 인증 API 연결, 비로그인 데이터 조회 차단을 확인했습니다. 사용자 이메일 수신과 로그인 후 브라우저 저장 흐름은 아직 확인하지 않았습니다.
 
-**남은 로그인 설정:** Google 제공자는 아직 비활성화되어 있어 화면의 Google 버튼을 사용하려면 아래 OAuth 설정이 필요합니다. 이메일 제공자는 활성화되어 있지만 별도 SMTP가 없어 기본 메일 발송은 Supabase 조직 팀원 주소로 제한됩니다. 일반 사용자의 이메일 로그인을 제공하려면 Custom SMTP를 설정해야 합니다. [Supabase SMTP 안내](https://supabase.com/docs/guides/auth/auth-smtp)
+**남은 로그인 설정:** Google 제공자는 아직 비활성화되어 있어 앱은 Google 로그인 버튼을 준비 중으로 표시합니다. 아래 OAuth 설정 후 로그인 화면에서 ‘로그인 상태 다시 확인’을 누르면 사용할 수 있습니다. 이메일 제공자는 활성화되어 있지만 별도 SMTP가 없어 기본 메일 발송은 Supabase 조직 팀원 주소로 제한됩니다. 일반 사용자의 이메일 로그인을 제공하려면 Custom SMTP를 설정해야 합니다. [Supabase SMTP 안내](https://supabase.com/docs/guides/auth/auth-smtp)
 
 Vercel은 웹 화면을 배포하고, Supabase는 로그인·계정 저장·친구 기능을 담당합니다. 먼저 브라우저 저장 모드로 배포하고 나중에 Supabase를 연결할 수도 있습니다.
 
@@ -205,6 +203,7 @@ Google 로그인도 사용하려면 다음 설정이 필요합니다.
 1. Supabase의 Google 인증 제공자 설정에서 Callback URL을 확인합니다.
 2. Google Cloud에서 웹 애플리케이션용 OAuth 클라이언트를 만들고, Authorized redirect URIs에 **Supabase Callback URL**을 등록합니다.
 3. Client ID와 Client secret을 **Supabase의 Google 제공자 설정에만** 입력하고 활성화합니다.
+   현재 프로젝트의 콜백 주소는 `https://txfeiguvmigirwspnadq.supabase.co/auth/v1/callback`이며, 앱 주소는 `https://day-to-day-five.vercel.app`입니다.
 4. 테스트 중인 Google 앱이라면 로그인할 계정을 테스트 사용자로 등록하고, 공개 시 Google의 게시 설정을 확인합니다.
 
 Google에는 Supabase 콜백 주소를, Supabase에는 플래너 접속 주소를 등록합니다. [Supabase Google 로그인 안내](https://supabase.com/docs/guides/auth/social-login/auth-google)
@@ -244,7 +243,8 @@ npm run preview
 | `src/SortablePlans.tsx`, `src/planOrder.ts` | 목록 표시·순서 조정·순서 유지 |
 | `src/Carryover.tsx`, `src/carryoverPlans.ts` | 이전 계획 가져오기·출처 표시·되돌리기 |
 | `src/Forms.tsx` | 계획·과제·루틴·카테고리 편집창 |
-| `src/Journal.tsx`, `src/photos.ts` | 일지·사진 |
+| `src/Journal.tsx` | 기분·글·지난 일지 |
+| `src/Login.tsx` | 인증 제공자 상태 확인·로그인·오류 안내 |
 | `src/Friends.tsx`, `src/Timer.tsx` | 친구 기능·집중 타이머 |
 | `src/domain.ts` | 데이터 구조·검증·날짜 계산 |
 | `src/api.ts`, `src/usePlanner.ts` | 인증·저장·동기화 |
@@ -256,7 +256,7 @@ npm run preview
 ## 동작 범위
 
 - 서버 저장은 계정별 JSON 문서와 revision을 사용하며, 문서당 4MB 제한이 있습니다. 사진은 별도 저장소를 사용합니다.
-- 사진은 JPEG·PNG·WebP, 원본 20MB 이하를 지원하고 JPEG로 압축합니다. 압축 결과는 3MB 이하이며 날짜별 최대 3장입니다.
+- 사진 등록·열람 영역은 제공하지 않습니다. 기존 저장 문서의 `photos` 필드와 사진 저장소는 이전 기록 호환을 위해 유지합니다.
 - 친구에게는 달성 현황을 공유하며, 설정을 켰을 때만 하루 할 일의 제목·시간·완료 상태를 공개합니다. 과제 원문의 메모, 일지와 사진은 공유하지 않습니다.
 - 타이머 소리·알림은 앱이 실행 중일 때 동작하며, 브라우저 알림에는 권한이 필요합니다. 앱을 닫은 상태의 예약 푸시는 지원하지 않습니다.
 - 원본 Morrow Study Planner의 화면과 동작을 참고해 독립적으로 구현한 프로젝트입니다. 원본 소스 코드·기존 계정·개인 기록은 포함하지 않습니다.

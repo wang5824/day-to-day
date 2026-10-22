@@ -1,11 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import {
   Lock,
-  ImagePlus,
   Save,
   ChevronLeft,
   ChevronRight,
-  Trash2,
   RefreshCw,
 } from "lucide-react";
 import {
@@ -13,86 +11,25 @@ import {
   dateLabel,
   dateKey,
   shiftDay,
-  uid,
   type Planner,
-  type Photo,
   itemsFor,
   stats,
 } from "./domain";
-import { compressImage, putPhoto, photoURL, removePhoto } from "./photos";
 import { message, type Stored } from "./api";
-import { Modal } from "./Forms";
 type Props = {
   data: Planner;
   date: string;
   setDate: (d: string) => void;
-  userId: string;
   commit: (fn: (d: Planner) => Planner) => Promise<void>;
   busy: boolean;
   onDirty: (b: boolean) => void;
   refresh: () => Promise<Stored | undefined>;
   toast: (m: string) => void;
 };
-function PhotoTile({
-  photo,
-  onDelete,
-  onView,
-}: {
-  photo: Photo;
-  onDelete: () => void;
-  onView: (url: string) => void;
-}) {
-  const [url, setUrl] = useState(""),
-    [error, setError] = useState("");
-  useEffect(() => {
-    let active = true,
-      local = "";
-    const load = () =>
-      photoURL(photo.path)
-        .then((u) => {
-          if (active) {
-            if (local.startsWith("blob:")) URL.revokeObjectURL(local);
-            local = u;
-            setUrl(u);
-          } else if (u.startsWith("blob:")) URL.revokeObjectURL(u);
-        })
-        .catch((e) => setError(message(e)));
-    void load();
-    const timer = setInterval(load, 3000000);
-    return () => {
-      active = false;
-      clearInterval(timer);
-      if (local.startsWith("blob:")) URL.revokeObjectURL(local);
-    };
-  }, [photo.path]);
-  return (
-    <div className="photo-tile">
-      {url ? (
-        <button
-          className="photo-view"
-          onClick={() => onView(url)}
-          aria-label="사진 크게 보기"
-        >
-          <img src={url} alt={`${dateLabel(photo.date)}의 기록 사진`} />
-        </button>
-      ) : (
-        <p className="hint">{error || "사진 불러오는 중…"}</p>
-      )}
-      <button
-        className="photo-delete icon"
-        onClick={onDelete}
-        aria-label="사진 삭제"
-      >
-        <Trash2 size={16} />
-      </button>
-    </div>
-  );
-}
 export function Journal({
   data,
   date,
   setDate,
-  userId,
   commit,
   busy,
   onDirty,
@@ -106,12 +43,8 @@ export function Journal({
   const [body, setBody] = useState(saved?.body || ""),
     [mood, setMood] = useState(saved?.mood || "보통"),
     [dirty, setDirty] = useState(false),
-    [error, setError] = useState(""),
-    [uploading, setUploading] = useState(false),
-    [view, setView] = useState("");
-  const fileRef = useRef<HTMLInputElement>(null);
-  const photos = data.photos.filter((p) => p.date === date),
-    count = stats(itemsFor(data, date));
+    [error, setError] = useState("");
+  const count = stats(itemsFor(data, date));
   useEffect(() => {
     onDirty(dirty);
     return () => onDirty(false);
@@ -154,28 +87,6 @@ export function Journal({
       toast(`${dayWord}의 기록을 저장했어.`);
     } catch (e) {
       setError(message(e));
-    }
-  }
-  async function upload(file: File) {
-    setUploading(true);
-    let path = "";
-    try {
-      const id = uid();
-      path = `${userId}/${date}/${id}.jpg`;
-      const blob = await compressImage(file);
-      await putPhoto(blob, path);
-      await commit((d) => {
-        if (d.photos.filter((p) => p.date === date).length >= 3)
-          throw Error("사진은 하루에 3장까지 저장할 수 있어.");
-        return { ...d, photos: [...d.photos, { id, date, path }] };
-      });
-      toast("사진을 저장했어.");
-    } catch (e) {
-      if (path) await removePhoto(path).catch(() => {});
-      setError(message(e));
-    } finally {
-      setUploading(false);
-      if (fileRef.current) fileRef.current.value = "";
     }
   }
   const changedElsewhere = dirty && (saved?.updatedAt || "") !== base.current;
@@ -311,76 +222,12 @@ export function Journal({
           <button
             className="primary"
             onClick={() => void save()}
-            disabled={busy || uploading}
+            disabled={busy}
           >
             <Save size={16} />
             {busy ? "저장 중…" : "기록 저장"}
           </button>
         </div>
-      </section>
-      <section className="card photo-card" aria-label={`${dayWord}의 사진`}>
-        <div className="row between">
-          <div>
-            <div className="eyebrow">LITTLE MOMENTS, YOUR DAY</div>
-            <h2>{dayWord}의 사진</h2>
-            <p className="hint">글로 다 담지 못한 하루의 한 장면.</p>
-          </div>
-          <span className="badge">
-            <Lock size={12} />
-            나만 보기
-          </span>
-        </div>
-        <div className="row between muted small">
-          <span>{date.replaceAll("-", ". ")}</span>
-          <span>{photos.length} / 3</span>
-        </div>
-        <div className="photo-grid">
-          {photos.map((photo) => (
-            <PhotoTile
-              key={photo.id}
-              photo={photo}
-              onView={setView}
-              onDelete={() => {
-                if (!confirm("이 사진을 삭제할까?")) return;
-                void commit((d) => ({
-                  ...d,
-                  photos: d.photos.filter((p) => p.id !== photo.id),
-                }))
-                  .then(() => removePhoto(photo.path))
-                  .then(() => toast("사진을 삭제했어."))
-                  .catch((e) => setError(message(e)));
-              }}
-            />
-          ))}
-          {photos.length < 3 && (
-            <button
-              className="photo-add"
-              disabled={uploading || busy}
-              onClick={() => fileRef.current?.click()}
-            >
-              <ImagePlus size={28} />
-              <strong>
-                {uploading ? "사진 저장 중…" : `${dayWord}의 순간 남기기`}
-              </strong>
-              <small>소소한 장면도 오래 기억될 수 있도록.</small>
-              <span>＋ 사진 추가</span>
-            </button>
-          )}
-        </div>
-        <input
-          ref={fileRef}
-          hidden
-          type="file"
-          accept="image/jpeg,image/png,image/webp"
-          aria-label="사진 파일 선택"
-          onChange={(e) => {
-            const f = e.target.files?.[0];
-            if (f) void upload(f);
-          }}
-        />
-        <p className="hint tiny">
-          하루 3장 · 사진은 용량을 줄여 저장해. 일지와 별도로 바로 저장돼.
-        </p>
       </section>
       <section className="card archive">
         <div className="row between">
@@ -407,11 +254,6 @@ export function Journal({
           <p className="hint">첫 번째 기록을 기다리고 있어.</p>
         )}
       </section>
-      {view && (
-        <Modal title={`${dayWord}의 한 장면`} onClose={() => setView("")}>
-          <img className="full-photo" src={view} alt="확대된 일지 사진" />
-        </Modal>
-      )}
     </>
   );
 }
