@@ -1,0 +1,621 @@
+import {
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+  type FormEvent,
+} from "react";
+import { X, Plus, Trash2 } from "lucide-react";
+import {
+  COLORS,
+  uid,
+  validDate,
+  validateTime,
+  routineLabel,
+  type Planner,
+  type Plan,
+  type Routine,
+  type Note,
+  type Category,
+} from "./domain";
+export function Modal({
+  title,
+  eyebrow,
+  onClose,
+  children,
+  busy = false,
+}: {
+  title: string;
+  eyebrow?: string;
+  onClose: () => void;
+  children: ReactNode;
+  busy?: boolean;
+}) {
+  const ref = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    ref.current?.showModal();
+    return () => ref.current?.close();
+  }, []);
+  return (
+    <dialog
+      ref={ref}
+      className="modal"
+      aria-labelledby="modal-title"
+      onCancel={(e) => {
+        e.preventDefault();
+        if (!busy) onClose();
+      }}
+      onClick={(e) => {
+        if (e.target === ref.current && !busy) onClose();
+      }}
+    >
+      <div className="modal-content">
+        <button
+          className="icon close"
+          aria-label="닫기"
+          onClick={onClose}
+          disabled={busy}
+        >
+          <X size={20} />
+        </button>
+        {eyebrow && <div className="eyebrow">{eyebrow}</div>}
+        <h2 id="modal-title">{title}</h2>
+        {children}
+      </div>
+    </dialog>
+  );
+}
+export function TimeFields({
+  timed,
+  setTimed,
+  start,
+  setStart,
+  end,
+  setEnd,
+}: {
+  timed: boolean;
+  setTimed: (b: boolean) => void;
+  start: string;
+  setStart: (s: string) => void;
+  end: string;
+  setEnd: (s: string) => void;
+}) {
+  return (
+    <>
+      <label className="switch-row">
+        <span>
+          <strong>시작·종료 시간 설정</strong>
+          <small>
+            {timed
+              ? "정해진 시간에 계획하기"
+              : "하루 종일 · 시간 없이 가볍게 계획하기"}
+          </small>
+        </span>
+        <input
+          type="checkbox"
+          role="switch"
+          checked={timed}
+          onChange={(e) => setTimed(e.target.checked)}
+        />
+      </label>
+      {timed && (
+        <div className="form-row">
+          <label>
+            시작 시간
+            <input
+              type="time"
+              required
+              value={start}
+              onInput={(e) => setStart(e.currentTarget.value)}
+            />
+          </label>
+          <span>—</span>
+          <label>
+            종료 시간
+            <input
+              type="time"
+              required
+              value={end}
+              onInput={(e) => setEnd(e.currentTarget.value)}
+            />
+          </label>
+        </div>
+      )}
+    </>
+  );
+}
+export type PlanSeed = Partial<Plan> & {
+  routine?: Routine;
+  isRoutine?: boolean;
+};
+export function PlanForm({
+  data,
+  seed,
+  onSave,
+  onDelete,
+  onClose,
+  busy,
+}: {
+  data: Planner;
+  seed: PlanSeed;
+  onSave: (plan: Plan | Routine, isRoutine: boolean) => Promise<void>;
+  onDelete?: () => Promise<void>;
+  onClose: () => void;
+  busy: boolean;
+}) {
+  const r = seed.routine,
+    recurring = !!seed.isRoutine || !!r,
+    editing = !!seed.id || !!r;
+  const [title, setTitle] = useState(r?.title || seed.title || ""),
+    [categoryId, setCategory] = useState(
+      r?.categoryId ?? seed.categoryId ?? data.categories[0]?.id ?? "",
+    );
+  const [date, setDate] = useState(r?.startDate || seed.date || ""),
+    [timed, setTimed] = useState(!!(r?.start || seed.start));
+  const [start, setStart] = useState(r?.start || seed.start || "09:00"),
+    [end, setEnd] = useState(r?.end || seed.end || "10:00");
+  const [frequency, setFrequency] = useState<Routine["frequency"]>(
+      r?.frequency || "daily",
+    ),
+    [weekdays, setWeekdays] = useState(r?.weekdays || [0, 1, 2, 3, 4, 5, 6]),
+    [error, setError] = useState("");
+  async function submit(e: FormEvent) {
+    e.preventDefault();
+    setError("");
+    if (
+      !title.trim() ||
+      !validDate(date) ||
+      !validateTime(timed ? start : "", timed ? end : "")
+    ) {
+      setError(
+        "제목·날짜를 확인하고, 종료 시간을 시작 시간보다 늦게 설정해줘.",
+      );
+      return;
+    }
+    if (recurring && !weekdays.length) {
+      setError("반복할 요일을 하나 이상 선택해줘.");
+      return;
+    }
+    const common = {
+      id: r?.id || seed.id || uid(),
+      title: title.trim(),
+      categoryId,
+      start: timed ? start : "",
+      end: timed ? end : "",
+    };
+    try {
+      await onSave(
+        recurring
+          ? { ...common, startDate: date, frequency, weekdays }
+          : { ...common, date, done: seed.done || false },
+        recurring,
+      );
+      onClose();
+    } catch (e) {
+      setError(
+        (e as Error).message ||
+          "저장하지 못했어. 최신 기록을 불러온 뒤 다시 시도해줘.",
+      );
+    }
+  }
+  return (
+    <Modal
+      title={
+        recurring
+          ? editing
+            ? "루틴 수정"
+            : "새로운 루틴"
+          : editing
+            ? "계획 수정"
+            : "새로운 계획"
+      }
+      eyebrow={recurring ? "LITTLE HABITS, EVERY DAY" : "MAKE A LITTLE PLAN"}
+      onClose={onClose}
+      busy={busy}
+    >
+      <form onSubmit={submit}>
+        <label>
+          {recurring ? "어떤 할 일을 반복할까?" : "무엇을 할까?"}
+          <input
+            autoFocus
+            required
+            maxLength={200}
+            value={title}
+            onChange={(e) => setTitle(e.target.value)}
+            placeholder="예: 전자회로 3장 연습문제 풀기"
+          />
+        </label>
+        <label>
+          카테고리
+          <select
+            value={categoryId}
+            onChange={(e) => setCategory(e.target.value)}
+          >
+            {data.categories.map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.name}
+              </option>
+            ))}
+            <option value="">미분류</option>
+          </select>
+        </label>
+        {recurring && (
+          <label>
+            반복 주기
+            <select
+              value={frequency}
+              onChange={(e) =>
+                setFrequency(e.target.value as Routine["frequency"])
+              }
+            >
+              <option value="daily">매일</option>
+              <option value="weekly">매주</option>
+              <option value="monthly">매월</option>
+              <option value="yearly">매년</option>
+            </select>
+          </label>
+        )}
+        <label>
+          {recurring ? "반복 시작일" : "날짜"}
+          <input
+            type="date"
+            required
+            value={date}
+            onInput={(e) => setDate(e.currentTarget.value)}
+          />
+        </label>
+        {recurring && (frequency === "daily" || frequency === "weekly") && (
+          <fieldset>
+            <legend>반복할 요일</legend>
+            <div className="weekday-picker">
+              {[1, 2, 3, 4, 5, 6, 0].map((n) => (
+                <label
+                  key={n}
+                  className={weekdays.includes(n) ? "checked" : ""}
+                >
+                  <input
+                    type="checkbox"
+                    checked={weekdays.includes(n)}
+                    onChange={() =>
+                      setWeekdays((v) =>
+                        v.includes(n) ? v.filter((x) => x !== n) : [...v, n],
+                      )
+                    }
+                  />
+                  {"일월화수목금토"[n]}
+                </label>
+              ))}
+            </div>
+            <div className="row">
+              <button
+                type="button"
+                className="text-button"
+                onClick={() => setWeekdays([0, 1, 2, 3, 4, 5, 6])}
+              >
+                매일
+              </button>
+              <button
+                type="button"
+                className="text-button"
+                onClick={() => setWeekdays([1, 2, 3, 4, 5])}
+              >
+                월~금
+              </button>
+              <button
+                type="button"
+                className="text-button"
+                onClick={() => setWeekdays([6, 0])}
+              >
+                토·일
+              </button>
+            </div>
+          </fieldset>
+        )}
+        {recurring && validDate(date) && (
+          <p className="hint">
+            {routineLabel({
+              id: "",
+              title,
+              categoryId,
+              start,
+              end,
+              startDate: date,
+              frequency,
+              weekdays,
+            })}
+          </p>
+        )}
+        <TimeFields {...{ timed, setTimed, start, setStart, end, setEnd }} />
+        <p className="hint">
+          {recurring
+            ? "반복되는 날짜의 플랜과 캘린더에 나타나. 완료 체크는 날짜별로 따로 기록돼."
+            : "저장하면 플랜·캘린더·할 일에 함께 반영돼."}
+          {r && " 루틴 수정은 이 루틴의 모든 날짜에 적용돼."}
+        </p>
+        {error && (
+          <p className="error" role="alert">
+            {error}
+          </p>
+        )}
+        <div className="modal-actions">
+          {onDelete && (
+            <button
+              type="button"
+              className="danger"
+              disabled={busy}
+              onClick={() => {
+                if (
+                  window.confirm(
+                    recurring
+                      ? "이 루틴과 날짜별 완료 기록을 삭제할까?"
+                      : "이 계획을 삭제할까?",
+                  )
+                )
+                  void onDelete()
+                    .then(onClose)
+                    .catch((e) => setError(e.message));
+              }}
+            >
+              <Trash2 size={16} />
+              삭제
+            </button>
+          )}
+          <button className="primary" disabled={busy}>
+            {busy
+              ? "저장 중…"
+              : editing
+                ? "변경 저장"
+                : recurring
+                  ? "루틴 추가"
+                  : "계획 추가"}
+          </button>
+        </div>
+      </form>
+    </Modal>
+  );
+}
+export function NoteForm({
+  note,
+  onClose,
+  onSave,
+  onDelete,
+  busy,
+}: {
+  note?: Note;
+  onClose: () => void;
+  onSave: (n: Note) => Promise<void>;
+  onDelete?: () => Promise<void>;
+  busy: boolean;
+}) {
+  const [title, setTitle] = useState(note?.title || ""),
+    [deadline, setDeadline] = useState(note?.deadline || ""),
+    [body, setBody] = useState(note?.body || ""),
+    [error, setError] = useState("");
+  return (
+    <Modal
+      title={note ? "기억해둘 일 수정" : "기억해둘 일 추가"}
+      eyebrow="KEEP IN MIND"
+      onClose={onClose}
+      busy={busy}
+    >
+      <form
+        onSubmit={async (e) => {
+          e.preventDefault();
+          try {
+            await onSave({
+              id: note?.id || uid(),
+              title: title.trim(),
+              deadline,
+              body,
+              done: note?.done || false,
+              createdAt: note?.createdAt || new Date().toISOString(),
+            });
+            onClose();
+          } catch (e) {
+            setError((e as Error).message);
+          }
+        }}
+      >
+        <label>
+          무엇을 기억해둘까?
+          <input
+            required
+            maxLength={200}
+            autoFocus
+            value={title}
+            onChange={(e) => setTitle(e.target.value)}
+            placeholder="예: 실험 보고서 제출, 미팅 때 물어볼 것"
+          />
+        </label>
+        <label>
+          마감일 <small>선택</small>
+          <input
+            type="date"
+            value={deadline}
+            onInput={(e) => setDeadline(e.currentTarget.value)}
+          />
+        </label>
+        <label>
+          덧붙일 메모 <small>선택</small>
+          <textarea
+            maxLength={15000}
+            rows={5}
+            value={body}
+            onChange={(e) => setBody(e.target.value)}
+            placeholder="제출 방법, 챙길 내용, 준비할 것…"
+          />
+        </label>
+        <p className="hint">
+          마감일을 넣으면 7일 전부터 오늘의 플랜 위에 안내가 보여. ‘계획에
+          담기’로 캘린더에 추가할 수 있어.
+        </p>
+        {error && (
+          <p className="error" role="alert">
+            {error}
+          </p>
+        )}
+        <div className="modal-actions">
+          {onDelete && (
+            <button
+              className="danger"
+              type="button"
+              disabled={busy}
+              onClick={() => {
+                if (confirm("이 메모를 삭제할까?"))
+                  void onDelete()
+                    .then(onClose)
+                    .catch((e) => setError(e.message));
+              }}
+            >
+              삭제
+            </button>
+          )}
+          <button className="primary" disabled={busy}>
+            {busy ? "저장 중…" : "기억해두기"}
+          </button>
+        </div>
+      </form>
+    </Modal>
+  );
+}
+export function CategoryForm({
+  categories,
+  onClose,
+  onSave,
+  busy,
+}: {
+  categories: Category[];
+  onClose: () => void;
+  onSave: (c: Category[]) => Promise<void>;
+  busy: boolean;
+}) {
+  const [list, setList] = useState(categories.map((c) => ({ ...c }))),
+    [selected, setSelected] = useState(categories[0]?.id || ""),
+    [error, setError] = useState("");
+  const active = list.find((c) => c.id === selected);
+  return (
+    <Modal
+      title={`나만의 카테고리 ${list.length}개`}
+      eyebrow="YOUR OWN CATEGORIES"
+      onClose={onClose}
+      busy={busy}
+    >
+      <p className="hint">
+        항목 옆 동그라미를 누르고 색을 골라봐. 삭제한 카테고리의 계획은 미분류에
+        남아 있어.
+      </p>
+      <form
+        onSubmit={async (e) => {
+          e.preventDefault();
+          try {
+            await onSave(list.map((c) => ({ ...c, name: c.name.trim() })));
+            onClose();
+          } catch (e) {
+            setError((e as Error).message);
+          }
+        }}
+      >
+        <div className="category-list">
+          {list.map((c) => (
+            <div className="category-edit-row" key={c.id}>
+              <button
+                type="button"
+                className={`swatch ${c.id === selected ? "selected" : ""}`}
+                style={{ background: c.color }}
+                aria-label={`${c.name} 색상 선택`}
+                onClick={() => setSelected(c.id)}
+              />
+              <input
+                aria-label="카테고리 이름"
+                required
+                maxLength={40}
+                value={c.name}
+                onChange={(e) =>
+                  setList((v) =>
+                    v.map((x) =>
+                      x.id === c.id ? { ...x, name: e.target.value } : x,
+                    ),
+                  )
+                }
+              />
+              <button
+                type="button"
+                className="icon"
+                aria-label={`${c.name} 삭제`}
+                onClick={() => setList((v) => v.filter((x) => x.id !== c.id))}
+              >
+                <X size={16} />
+              </button>
+            </div>
+          ))}
+        </div>
+        <button
+          type="button"
+          className="outline full"
+          disabled={list.length >= 40}
+          onClick={() => {
+            const id = uid();
+            setList((v) => [
+              ...v,
+              {
+                id,
+                name: "새 카테고리",
+                color: COLORS[v.length % COLORS.length],
+              },
+            ]);
+            setSelected(id);
+          }}
+        >
+          <Plus size={16} />
+          카테고리 추가 <small>{list.length} / 40</small>
+        </button>
+        {active && (
+          <div className="palette">
+            <strong>{active.name}</strong>
+            <div className="row wrap">
+              {COLORS.map((color) => (
+                <button
+                  key={color}
+                  type="button"
+                  className={`swatch ${active.color === color ? "selected" : ""}`}
+                  aria-label={`색상 ${color}`}
+                  style={{ background: color }}
+                  onClick={() =>
+                    setList((v) =>
+                      v.map((x) => (x.id === selected ? { ...x, color } : x)),
+                    )
+                  }
+                />
+              ))}
+              <input
+                aria-label="직접 색상 선택"
+                type="color"
+                value={active.color}
+                onChange={(e) =>
+                  setList((v) =>
+                    v.map((x) =>
+                      x.id === selected ? { ...x, color: e.target.value } : x,
+                    ),
+                  )
+                }
+              />
+            </div>
+          </div>
+        )}
+        {error && (
+          <p className="error" role="alert">
+            {error}
+          </p>
+        )}
+        <div className="modal-actions">
+          <button type="button" className="outline" onClick={onClose}>
+            취소
+          </button>
+          <button className="primary" disabled={busy}>
+            변경 저장
+          </button>
+        </div>
+      </form>
+    </Modal>
+  );
+}
