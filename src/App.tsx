@@ -10,7 +10,6 @@ import {
   Plus,
   RefreshCw,
   Menu,
-  Check,
   ArrowUpRight,
   LogOut,
   Leaf,
@@ -24,9 +23,7 @@ import {
   dateKey,
   dateLabel,
   shiftDay,
-  itemsFor,
   stats,
-  categoryFor,
   toggleItem,
   durationLabel,
   uid,
@@ -44,23 +41,28 @@ import {
   type PlanSeed,
 } from "./Forms";
 import { FocusTimer } from "./Timer";
-import { Calendar, Timeline, Routines, Notes } from "./PlannerViews";
+import { Carryover } from "./Carryover";
+import { SortablePlans } from "./SortablePlans";
+import { orderedItemsFor, setDayItemOrder } from "./planOrder";
+import { Calendar, Timeline, Routines } from "./PlannerViews";
+import { TaskBoard } from "./TaskBoard";
+import { taskPlan, savePlan, saveTask, deleteTask, toggleTask } from "./tasks";
 import { Journal } from "./Journal";
 import { FriendsPage, FriendStrip, FriendDetails, useFriends } from "./Friends";
 type Page = "today" | "calendar" | "timeline" | "notes" | "journal" | "friends";
 const NAV = [
-  ["today", "오늘의 플랜", LayoutGrid],
+  ["today", "하루의 플랜", LayoutGrid],
   ["calendar", "월간 캘린더", CalendarDays],
   ["timeline", "타임라인", Clock],
-  ["notes", "기억해둘 일", BookOpen],
-  ["journal", "오늘의 일지", NotebookPen],
+  ["notes", "과제·할 일", BookOpen],
+  ["journal", "하루의 일지", NotebookPen],
   ["friends", "친구와 함께", Users],
 ] as const;
 const TITLES: Record<Page, string> = {
   today: "오늘도 나만의 속도로.",
   calendar: "나의 하루가 모이는 곳.",
   timeline: "하루에 집중을 더해봐.",
-  notes: "잊지 않도록, 여기 담아두기.",
+  notes: "해야 할 일을 담아두고, 하루씩 해나가기.",
   journal: "오늘을 기록하고, 내일로.",
   friends: "함께라서, 더 꾸준하게.",
 };
@@ -160,6 +162,7 @@ export default function App() {
     [mobile, setMobile] = useState(false);
   const [planSeed, setPlanSeed] = useState<PlanSeed | null>(null),
     [noteSeed, setNoteSeed] = useState<Note | null | undefined>(undefined),
+    [splitNote, setSplitNote] = useState(false),
     [categories, setCategories] = useState(false),
     [account, setAccount] = useState(false),
     [name, setName] = useState("");
@@ -217,9 +220,11 @@ export default function App() {
         ? { routine: data.routines.find((r) => r.id === item.routineId) }
         : item,
     );
-  const current = itemsFor(data, date),
+  const current = orderedItemsFor(data, date),
     summary = stats(current),
     journal = data.journals.find((j) => j.date === date);
+  const isToday = date === dateKey();
+  const dayWord = isToday ? "오늘" : "선택한 날";
   const deadlineNotes = data.notes.filter(
     (n) => !n.done && n.deadline && n.deadline <= shiftDay(dateKey(), 7),
   );
@@ -278,11 +283,12 @@ export default function App() {
           </span>
         </a>
         <div className="workspace-label">MY WORKSPACE</div>
-        <nav>
+        <nav aria-label="주요 메뉴">
           {NAV.map(([id, label, Icon]) => (
             <button
               key={id}
               className={page === id ? "active" : ""}
+              aria-current={page === id ? "page" : undefined}
               onClick={() => navigate(id)}
             >
               <Icon size={19} strokeWidth={1.6} />
@@ -325,6 +331,7 @@ export default function App() {
             <button
               className="icon mobile-menu"
               aria-label="메뉴 열기"
+              aria-expanded={mobile}
               onClick={() => setMobile(true)}
             >
               <Menu size={21} />
@@ -367,12 +374,13 @@ export default function App() {
           <section className="page-heading">
             <div>
               <div className="eyebrow">A LITTLE PROGRESS, EVERY DAY</div>
-              <h1>{TITLES[page]}</h1>
+              <h1>{!isToday && page === "today" ? "선택한 하루, 나만의 속도로."
+                : !isToday && page === "journal" ? "선택한 하루를 기록해봐." : TITLES[page]}</h1>
               <p>
                 {page === "notes"
-                  ? "메모부터 마감까지, 기억하고 싶은 일을 담아봐."
+                  ? "마감일을 적어두고, 할 일을 하루 계획에 담아봐."
                   : page === "journal"
-                    ? "배운 것, 느낀 것, 오래 기억하고 싶은 오늘."
+                    ? (isToday ? "배운 것, 느낀 것, 오래 기억하고 싶은 오늘." : `${dateLabel(date)} · 기억하고 싶은 이야기를 남겨봐.`)
                     : page === "friends"
                       ? "친구의 열심을 응원하고, 함께 성장해요."
                       : "계획부터 실천까지, 차곡차곡 쌓이는 나의 기록."}
@@ -383,7 +391,7 @@ export default function App() {
               onClick={() => (page === "notes" ? setNoteSeed(null) : add())}
             >
               <Plus size={17} />
-              {page === "notes" ? "기억할 일 추가" : "계획 추가"}
+              {page === "notes" ? "과제·할 일 추가" : "계획 추가"}
             </button>
           </section>
           {!supabase && (
@@ -404,11 +412,25 @@ export default function App() {
               </button>
             </div>
           )}
-          <div className="content-grid">
+          <Carryover
+            key={profile.id}
+            data={data}
+            busy={busy}
+            commit={commit}
+            visible={page === "today" || page === "calendar" || page === "timeline"}
+            onMoved={(today) => {
+              setDate(today);
+              setMonth(today);
+              setFilter("all");
+            }}
+          />
+          <div
+            className={`content-grid ${page === "calendar" && !dayView ? "calendar-layout" : ""}`}
+          >
             <div className="primary-column">
               {page === "today" && (
                 <>
-                  {deadlineNotes.length > 0 && (
+                  {isToday && deadlineNotes.length > 0 && (
                     <section className="deadline-banner">
                       <strong>다가오는 일, 잊지 말기</strong>
                       {deadlineNotes.slice(0, 5).map((n) => (
@@ -427,7 +449,7 @@ export default function App() {
                   )}
                   <div className="stats-grid">
                     <div className="card">
-                      <small>오늘의 계획</small>
+                      <small>{dayWord}의 계획</small>
                       <strong>
                         {summary.total}
                         <span>개</span>
@@ -466,6 +488,9 @@ export default function App() {
                   onAdd={add}
                   onEdit={edit}
                   onCategories={() => setCategories(true)}
+                  busy={busy}
+                  onToggle={(item) => void act((d) => toggleItem(d, item))}
+                  onReorder={(ids) => commit((d) => setDayItemOrder(d, date, ids))}
                 />
               )}
               {(page === "today" || page === "timeline") && (
@@ -488,25 +513,22 @@ export default function App() {
                 />
               )}{" "}
               {page === "notes" && (
-                <Notes
+                <TaskBoard
                   data={data}
                   busy={busy}
                   onAdd={() => setNoteSeed(null)}
                   onEdit={setNoteSeed}
-                  onToggle={(n) =>
-                    void act((d) => ({
-                      ...d,
-                      notes: d.notes.map((x) =>
-                        x.id === n.id ? { ...x, done: !x.done } : x,
-                      ),
-                    }))
-                  }
-                  onPlan={(n) =>
-                    setPlanSeed({
-                      title: n.title,
-                      date: n.deadline || dateKey(),
-                    })
-                  }
+                  onSplit={(n) => { setSplitNote(true); setNoteSeed(n); }}
+                  onToggle={(n, stepId) => void act((d) => toggleTask(d, n.id, stepId))}
+                  onPlan={(n, stepId) => {
+                    const existing = taskPlan(data, n.id, stepId);
+                    setPlanSeed(existing ?? {
+                      title: n.steps?.find((s) => s.id === stepId)?.title || n.title,
+                      date,
+                      noteId: n.id,
+                      ...(stepId ? { stepId } : {}),
+                    });
+                  }}
                 />
               )}{" "}
               {page === "journal" && (
@@ -542,7 +564,8 @@ export default function App() {
                 <div className="todo-top">
                   <div className="row between">
                     <h3>
-                      오늘의 할 일{" "}
+                      {dayWord}의 할 일
+                      {" "}
                       <span className="count">{current.length}</span>
                     </h3>
                     <button
@@ -564,43 +587,18 @@ export default function App() {
                     <span style={{ width: `${summary.percent}%` }} />
                   </div>
                   <div className="todo-items">
-                    {current.map((item) => {
-                      const c = categoryFor(data, item.categoryId);
-                      return (
-                        <div
-                          key={item.id}
-                          className={`todo-item ${item.done ? "done" : ""}`}
-                        >
-                          <button
-                            className={`check ${item.done ? "checked" : ""}`}
-                            aria-label={`${item.title} ${item.done ? "완료 취소" : "완료하기"}`}
-                            disabled={busy}
-                            onClick={() => void act((d) => toggleItem(d, item))}
-                          >
-                            {item.done && <Check size={13} />}
-                          </button>
-                          <button
-                            className="todo-title"
-                            onClick={() => edit(item)}
-                          >
-                            <strong>
-                              {item.routineId && (
-                                <span className="routine-mark">↻ </span>
-                              )}
-                              {item.title}
-                            </strong>
-                            <small>
-                              <i style={{ background: c.color }} />
-                              {item.start
-                                ? `${item.start} — ${item.end}`
-                                : "하루 종일"}
-                            </small>
-                          </button>
-                        </div>
-                      );
-                    })}
+                    <SortablePlans
+                      key={`${profile.id}:${date}`}
+                      items={current}
+                      data={data}
+                      busy={busy}
+                      variant="sidebar"
+                      onEdit={edit}
+                      onToggle={(item) => void act((d) => toggleItem(d, item))}
+                      onReorder={(ids) => commit((d) => setDayItemOrder(d, date, ids))}
+                    />
                     {!current.length && (
-                      <p className="empty-text">오늘은 어떤 하루를 만들까?</p>
+                      <p className="empty-text">{isToday ? "오늘은 어떤 하루를 만들까?" : "선택한 날에 등록된 계획이 없어."}</p>
                     )}
                   </div>
                   <button className="outline dashed full" onClick={() => add()}>
@@ -620,21 +618,21 @@ export default function App() {
                   <div className="row between">
                     <h3>
                       <BookOpen size={16} />
-                      오늘의 일지
+                      {dayWord}의 일지
                     </h3>
                     <span className="badge">나만 보기</span>
                   </div>
                   <p>
                     {journal
                       ? journal.body.slice(0, 90) ||
-                        `오늘의 기분: ${journal.mood}`
-                      : "하루를 마무리하며, 나에게 한 줄."}
+                        `${dayWord}의 기분: ${journal.mood}`
+                      : isToday ? "하루를 마무리하며, 나에게 한 줄." : "선택한 날의 이야기를 남겨봐."}
                   </p>
                   <button
                     className="text-button"
                     onClick={() => navigate("journal")}
                   >
-                    {journal ? "오늘의 기록 이어 쓰기" : "오늘의 기록 남기기"}
+                    {dayWord}의 기록 {journal ? "이어 쓰기" : "남기기"}
                     <ArrowUpRight size={16} />
                   </button>
                 </section>
@@ -658,7 +656,9 @@ export default function App() {
       </div>
       {planSeed && (
         <PlanForm
+          key={planSeed.id || planSeed.routine?.id || "new"}
           data={data}
+          onOpenPlan={setPlanSeed}
           seed={planSeed}
           busy={busy}
           onClose={() => setPlanSeed(null)}
@@ -672,13 +672,7 @@ export default function App() {
                       item as Routine,
                     ],
                   }
-                : {
-                    ...d,
-                    plans: [
-                      ...d.plans.filter((p) => p.id !== item.id),
-                      item as Plan,
-                    ],
-                  },
+                : savePlan(d, item as Plan),
             );
             toast("계획을 저장했어.");
           }}
@@ -713,21 +707,15 @@ export default function App() {
       {noteSeed !== undefined && (
         <NoteForm
           note={noteSeed || undefined}
+          data={data}
+          initialSplit={splitNote}
           busy={busy}
-          onClose={() => setNoteSeed(undefined)}
-          onSave={(n) =>
-            commit((d) => ({
-              ...d,
-              notes: [...d.notes.filter((x) => x.id !== n.id), n],
-            }))
-          }
+          onClose={() => { setNoteSeed(undefined); setSplitNote(false); }}
+          onSave={(n) => commit((d) => saveTask(d, n))}
           onDelete={
             noteSeed
               ? () =>
-                  commit((d) => ({
-                    ...d,
-                    notes: d.notes.filter((x) => x.id !== noteSeed.id),
-                  }))
+                  commit((d) => deleteTask(d, noteSeed.id))
               : undefined
           }
         />

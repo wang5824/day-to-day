@@ -7,12 +7,16 @@ export type Plan = {
   start: string;
   end: string;
   done: boolean;
+  originalDate?: string;
+  noteId?: string;
+  stepId?: string;
 };
-export type Routine = Omit<Plan, "date" | "done"> & {
+export type Routine = Omit<Plan, "date" | "done" | "originalDate" | "noteId" | "stepId"> & {
   startDate: string;
   frequency: "daily" | "weekly" | "monthly" | "yearly";
   weekdays: number[];
 };
+export type TaskStep = { id: string; title: string; done: boolean };
 export type Note = {
   id: string;
   title: string;
@@ -20,6 +24,7 @@ export type Note = {
   body: string;
   done: boolean;
   createdAt: string;
+  steps?: TaskStep[];
 };
 export type Journal = {
   date: string;
@@ -37,6 +42,7 @@ export type Planner = {
   notes: Note[];
   journals: Journal[];
   photos: Photo[];
+  dayOrder?: Record<string, string[]>;
 };
 export type DayItem = Plan & { routineId?: string };
 export const COLORS = [
@@ -222,6 +228,16 @@ export function assertPlanner(value: unknown): asserts value is Planner {
   )
     throw Error("지원하지 않는 데이터 형식이야.");
   if (d.categories.length > 40) throw Error("카테고리는 최대 40개야.");
+  if (d.dayOrder !== undefined) {
+    if (!d.dayOrder || typeof d.dayOrder !== "object" || Array.isArray(d.dayOrder))
+      throw Error("계획 순서 형식이 올바르지 않아.");
+    for (const [date, ids] of Object.entries(d.dayOrder)) {
+      if (!validDate(date) || !Array.isArray(ids) ||
+          ids.some((id) => typeof id !== "string" || !id) ||
+          new Set(ids).size !== ids.length)
+        throw Error("계획 순서 형식이 올바르지 않아.");
+    }
+  }
   for (const c of d.categories)
     if (
       !c.id ||
@@ -240,7 +256,11 @@ export function assertPlanner(value: unknown): asserts value is Planner {
     )
       throw Error("계획의 제목 또는 시간을 확인해줘.");
   for (const p of d.plans)
-    if (!validDate(p.date) || typeof p.done !== "boolean")
+    if (
+      !validDate(p.date) ||
+      typeof p.done !== "boolean" ||
+      (p.originalDate !== undefined && !validDate(p.originalDate))
+    )
       throw Error("계획 날짜가 올바르지 않아.");
   for (const r of d.routines)
     if (
@@ -261,7 +281,28 @@ export function assertPlanner(value: unknown): asserts value is Planner {
       (n.deadline && !validDate(n.deadline)) ||
       typeof n.done !== "boolean"
     )
-      throw Error("메모 형식을 확인해줘.");
+      throw Error("과제·할 일 형식을 확인해줘.");
+  for (const n of d.notes) {
+    if (n.steps !== undefined && (!Array.isArray(n.steps) || !n.steps.length || n.steps.length > 100 ||
+        n.steps.some((s) => !s || typeof s.id !== "string" || !s.id || typeof s.title !== "string" ||
+          !s.title.trim() || s.title.length > 200 || typeof s.done !== "boolean") ||
+        new Set(n.steps.map((s) => s.id)).size !== n.steps.length ||
+        n.done !== n.steps.every((s) => s.done)))
+      throw Error("나눈 할 일의 제목과 완료 상태를 확인해줘.");
+  }
+  const linked = new Set<string>();
+  for (const p of d.plans) {
+    if (p.noteId === undefined && p.stepId === undefined) continue;
+    const note = d.notes.find((n) => n.id === p.noteId);
+    const step = note?.steps?.find((s) => s.id === p.stepId);
+    if (typeof p.noteId !== "string" || !note ||
+        (note.steps ? !step : p.stepId !== undefined))
+      throw Error("연결할 과제·할 일이 변경됐어. 최신 목록에서 다시 선택해줘.");
+    const key = JSON.stringify([p.noteId, p.stepId]);
+    if (linked.has(key)) throw Error("이미 계획에 담은 할 일이야. 기존 계획의 날짜를 변경해줘.");
+    linked.add(key);
+    if (p.done !== (step ?? note).done) throw Error("연결된 항목과 계획의 완료 상태가 일치하지 않아.");
+  }
   for (const j of d.journals)
     if (
       !validDate(j.date) ||

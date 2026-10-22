@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { User } from "@supabase/supabase-js";
 import { assertPlanner, emptyPlanner, type Planner } from "./domain";
+import { reconcileDayOrder } from "./planOrder";
+import { reconcileTasks } from "./tasks";
 import {
   supabase,
   readLocal,
@@ -122,7 +124,7 @@ export function usePlanner() {
     setBusy(true);
     const id = owner.current;
     try {
-      const next = change(ref.current.data);
+      const next = reconcileDayOrder(ref.current.data, reconcileTasks(ref.current.data, change(ref.current.data)));
       assertPlanner(next);
       const saved = supabase
         ? await saveCloud(next, ref.current.revision)

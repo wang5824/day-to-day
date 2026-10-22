@@ -72,7 +72,7 @@ export function FriendDetails({
           <div className={`friend-task ${t.done ? "done" : ""}`} key={t.id}>
             <span>{t.done ? "✓" : "○"}</span>
             <strong>{t.title}</strong>
-            <small>{t.start ? `${t.start} — ${t.end}` : "하루 종일"}</small>
+            <small>{t.start ? `${t.start} — ${t.end}` : "시간 미정"}</small>
           </div>
         ))
       ) : (

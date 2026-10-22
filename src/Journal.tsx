@@ -99,6 +99,8 @@ export function Journal({
   refresh,
   toast,
 }: Props) {
+  const isToday = date === dateKey();
+  const dayWord = isToday ? "오늘" : "선택한 날";
   const saved = data.journals.find((j) => j.date === date),
     base = useRef(saved?.updatedAt || "");
   const [body, setBody] = useState(saved?.body || ""),
@@ -149,7 +151,7 @@ export function Journal({
         };
       });
       setDirty(false);
-      toast("오늘의 기록을 저장했어.");
+      toast(`${dayWord}의 기록을 저장했어.`);
     } catch (e) {
       setError(message(e));
     }
@@ -225,7 +227,7 @@ export function Journal({
             {count.done} / {count.total}개의 계획 완료
           </small>
         </div>
-        <h3>오늘의 기분</h3>
+        <h3>{dayWord}의 기분</h3>
         <div className="moods">
           {MOODS.map(([emoji, name]) => (
             <button
@@ -243,7 +245,7 @@ export function Journal({
           ))}
         </div>
         <label className="story-label">
-          오늘의 이야기
+          {dayWord}의 이야기
           <textarea
             maxLength={15000}
             value={body}
@@ -252,7 +254,11 @@ export function Journal({
               setDirty(true);
             }}
             placeholder={
-              "오늘 새롭게 배운 건 무엇이었어?\n잘한 일도, 조금 아쉬웠던 일도 편하게 남겨봐.\n내일의 나에게 해주고 싶은 말은?"
+              isToday
+                ? "오늘 새롭게 배운 건 무엇이었어?\n잘한 일도, 조금 아쉬웠던 일도 편하게 남겨봐.\n내일의 나에게 해주고 싶은 말은?"
+                : date < dateKey()
+                  ? "이날 새롭게 배운 건 무엇이었어?\n기억에 남는 일과 느꼈던 마음을 편하게 남겨봐."
+                  : "이날 남기고 싶은 생각이나 기대를 적어봐."
             }
           />
         </label>
@@ -312,11 +318,11 @@ export function Journal({
           </button>
         </div>
       </section>
-      <section className="card photo-card" aria-label="오늘의 사진">
+      <section className="card photo-card" aria-label={`${dayWord}의 사진`}>
         <div className="row between">
           <div>
             <div className="eyebrow">LITTLE MOMENTS, YOUR DAY</div>
-            <h2>오늘의 사진</h2>
+            <h2>{dayWord}의 사진</h2>
             <p className="hint">글로 다 담지 못한 하루의 한 장면.</p>
           </div>
           <span className="badge">
@@ -354,7 +360,7 @@ export function Journal({
             >
               <ImagePlus size={28} />
               <strong>
-                {uploading ? "사진 저장 중…" : "오늘의 순간 남기기"}
+                {uploading ? "사진 저장 중…" : `${dayWord}의 순간 남기기`}
               </strong>
               <small>소소한 장면도 오래 기억될 수 있도록.</small>
               <span>＋ 사진 추가</span>
@@ -402,7 +408,7 @@ export function Journal({
         )}
       </section>
       {view && (
-        <Modal title="오늘의 한 장면" onClose={() => setView("")}>
+        <Modal title={`${dayWord}의 한 장면`} onClose={() => setView("")}>
           <img className="full-photo" src={view} alt="확대된 일지 사진" />
         </Modal>
       )}

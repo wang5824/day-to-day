@@ -10,6 +10,7 @@ import {
   COLORS,
   uid,
   validDate,
+  dateLabel,
   validateTime,
   routineLabel,
   type Planner,
@@ -17,7 +18,10 @@ import {
   type Routine,
   type Note,
   type Category,
+  type TaskStep,
 } from "./domain";
+import { taskPlan, deadlineLabel } from "./tasks";
+
 export function Modal({
   title,
   eyebrow,
@@ -88,7 +92,7 @@ export function TimeFields({
           <small>
             {timed
               ? "정해진 시간에 계획하기"
-              : "하루 종일 · 시간 없이 가볍게 계획하기"}
+              : "시간 미정 · 시간 없이 가볍게 계획하기"}
           </small>
         </span>
         <input
@@ -131,6 +135,7 @@ export type PlanSeed = Partial<Plan> & {
 export function PlanForm({
   data,
   seed,
+  onOpenPlan,
   onSave,
   onDelete,
   onClose,
@@ -138,6 +143,7 @@ export function PlanForm({
 }: {
   data: Planner;
   seed: PlanSeed;
+  onOpenPlan: (plan: Plan) => void;
   onSave: (plan: Plan | Routine, isRoutine: boolean) => Promise<void>;
   onDelete?: () => Promise<void>;
   onClose: () => void;
@@ -159,6 +165,11 @@ export function PlanForm({
     ),
     [weekdays, setWeekdays] = useState(r?.weekdays || [0, 1, 2, 3, 4, 5, 6]),
     [error, setError] = useState("");
+  const [pickerOpen, setPickerOpen] = useState(false);
+  const [link, setLink] = useState({ noteId: seed.noteId, stepId: seed.stepId });
+  const linkedNote = data.notes.find((n) => n.id === link.noteId);
+  const availableNotes = data.notes.filter((n) => !n.done).slice().sort((a, b) =>
+    (a.deadline || "9999").localeCompare(b.deadline || "9999"));
   async function submit(e: FormEvent) {
     e.preventDefault();
     setError("");
@@ -187,7 +198,13 @@ export function PlanForm({
       await onSave(
         recurring
           ? { ...common, startDate: date, frequency, weekdays }
-          : { ...common, date, done: seed.done || false },
+          : {
+              ...common,
+              date,
+              done: seed.done || false,
+              ...(link.noteId ? link : {}),
+              ...(seed.originalDate ? { originalDate: seed.originalDate } : {}),
+            },
         recurring,
       );
       onClose();
@@ -214,6 +231,41 @@ export function PlanForm({
       busy={busy}
     >
       <form onSubmit={submit}>
+        {!recurring && !editing && (
+          <section className="task-picker">
+            <button type="button" className="outline full" aria-expanded={pickerOpen}
+              onClick={() => setPickerOpen(!pickerOpen)}>과제·할 일에서 가져오기</button>
+            {pickerOpen && <div className="task-picker-list">
+              {!availableNotes.length && <p className="hint">진행 중인 항목이 없어. ‘과제·할 일’에서 먼저 등록해줘.</p>}
+              {availableNotes.map((n) => (
+                <div key={n.id} className="task-picker-group">
+                  <strong>{n.title}</strong>
+                  <small>{n.deadline ? `${dateLabel(n.deadline)} 마감 · ${deadlineLabel(n.deadline)}` : "마감일 없음"}</small>
+                  {(n.steps ?? [{ id: undefined, title: n.title, done: n.done }]).filter((s) => !s.done).map((s) => {
+                    const existing = taskPlan(data, n.id, s.id);
+                    return <button type="button" className="task-picker-option" key={s.id ?? n.id}
+                      disabled={busy} onClick={() => {
+                        if (existing) { onOpenPlan(existing); return; }
+                        setLink({ noteId: n.id, stepId: s.id });
+                        setTitle(s.title);
+                        setPickerOpen(false);
+                      }}>
+                      <span>{s.title}</span>
+                      <small>{existing ? `${dateLabel(existing.date)}에 계획됨 · 수정` : "선택"}</small>
+                    </button>;
+                  })}
+                </div>
+              ))}
+            </div>}
+          </section>
+        )}
+        {linkedNote && <div className="task-link-info">
+          <strong>연결된 과제·할 일 · {linkedNote.title}</strong>
+          <span>{linkedNote.deadline ? `${dateLabel(linkedNote.deadline)} 마감 · ${deadlineLabel(linkedNote.deadline)}` : "마감일 없음"}</span>
+          <small>{linkedNote.steps ? "이 할 일을 완료하면 전체 진행률에 반영돼." : "계획을 완료하면 연결된 항목도 함께 완료돼."}</small>
+          {!editing && <button type="button" className="text-button" onClick={() => setLink({ noteId: undefined, stepId: undefined })}>연결 해제</button>}
+        </div>}
+
         <label>
           {recurring ? "어떤 할 일을 반복할까?" : "무엇을 할까?"}
           <input
@@ -376,25 +428,35 @@ export function PlanForm({
 }
 export function NoteForm({
   note,
+  data,
+  initialSplit = false,
   onClose,
   onSave,
   onDelete,
   busy,
 }: {
   note?: Note;
+  data: Planner;
+  initialSplit?: boolean;
   onClose: () => void;
   onSave: (n: Note) => Promise<void>;
   onDelete?: () => Promise<void>;
   busy: boolean;
 }) {
+  const existingPlan = note ? taskPlan(data, note.id) : undefined;
+  const [steps, setSteps] = useState<TaskStep[] | undefined>(() => note?.steps?.map((s) => ({ ...s })) ??
+    (initialSplit ? [
+      { id: uid(), title: existingPlan?.title || note?.title || "", done: note?.done || false },
+      { id: uid(), title: "", done: false },
+    ] : undefined));
   const [title, setTitle] = useState(note?.title || ""),
     [deadline, setDeadline] = useState(note?.deadline || ""),
     [body, setBody] = useState(note?.body || ""),
     [error, setError] = useState("");
   return (
     <Modal
-      title={note ? "기억해둘 일 수정" : "기억해둘 일 추가"}
-      eyebrow="KEEP IN MIND"
+      title={note ? "과제·할 일 수정" : "과제·할 일 추가"}
+      eyebrow="TASKS, ONE STEP AT A TIME"
       onClose={onClose}
       busy={busy}
     >
@@ -402,6 +464,8 @@ export function NoteForm({
         onSubmit={async (e) => {
           e.preventDefault();
           try {
+            if (!title.trim() || (deadline && !validDate(deadline)) || steps?.some((s) => !s.title.trim()))
+              throw Error("제목과 마감일, 나눈 할 일의 제목을 확인해줘.");
             await onSave({
               id: note?.id || uid(),
               title: title.trim(),
@@ -409,6 +473,7 @@ export function NoteForm({
               body,
               done: note?.done || false,
               createdAt: note?.createdAt || new Date().toISOString(),
+              ...(steps ? { steps: steps.map((s) => ({ ...s, title: s.title.trim() })) } : {}),
             });
             onClose();
           } catch (e) {
@@ -417,14 +482,14 @@ export function NoteForm({
         }}
       >
         <label>
-          무엇을 기억해둘까?
+          어떤 과제·할 일이야?
           <input
             required
             maxLength={200}
             autoFocus
             value={title}
             onChange={(e) => setTitle(e.target.value)}
-            placeholder="예: 실험 보고서 제출, 미팅 때 물어볼 것"
+            placeholder="예: 보고서 제출, 여행 준비, 방 정리"
           />
         </label>
         <label>
@@ -445,10 +510,34 @@ export function NoteForm({
             placeholder="제출 방법, 챙길 내용, 준비할 것…"
           />
         </label>
-        <p className="hint">
-          마감일을 넣으면 7일 전부터 오늘의 플랜 위에 안내가 보여. ‘계획에
-          담기’로 캘린더에 추가할 수 있어.
-        </p>
+        <section className="task-split-editor">
+          {steps ? <>
+            <strong>나눠서 할 일</strong>
+            <p className="hint">각각 다른 날짜에 계획할 수 있어. 모두 완료하면 전체 항목이 완료돼.</p>
+            {steps.map((step, index) => (
+              <div className="task-step-field" key={step.id}>
+                <label>할 일 {index + 1}{step.done ? " · 완료" : ""}
+                  <input required maxLength={200} value={step.title}
+                    onChange={(e) => setSteps(steps.map((s) => s.id === step.id ? { ...s, title: e.target.value } : s))}
+                    placeholder="예: 자료 조사, 초안 작성, 최종 제출" />
+                </label>
+                <button type="button" className="icon" aria-label={`할 일 ${index + 1} 삭제`}
+                  disabled={steps.length === 1 || busy} onClick={() => setSteps(steps.filter((s) => s.id !== step.id))}><X size={16} /></button>
+              </div>
+            ))}
+            <button type="button" className="outline full" disabled={steps.length >= 100 || busy}
+              onClick={() => setSteps([...steps, { id: uid(), title: "", done: false }])}><Plus size={14} />할 일 더 나누기</button>
+            <p className="hint">기존 계획은 첫 할 일로 이어져. 나눈 할 일을 삭제해도 이미 만든 하루 계획은 남아.</p>
+            {!note?.steps && <button type="button" className="text-button" onClick={() => setSteps(undefined)}>나누기 취소</button>}
+          </> : <>
+            <button type="button" className="outline full" onClick={() => setSteps([
+              { id: uid(), title: existingPlan?.title || title, done: note?.done || false },
+              { id: uid(), title: "", done: false },
+            ])}>나눠서 하기</button>
+            <p className="hint">여러 날 필요한 일이라면 작은 할 일로 나눠봐.</p>
+          </>}
+        </section>
+        <p className="hint">마감일과 실제 작업 날짜는 별개야. 저장 후 ‘계획에 담기’로 날짜를 정할 수 있어.</p>
         {error && (
           <p className="error" role="alert">
             {error}
@@ -461,7 +550,7 @@ export function NoteForm({
               type="button"
               disabled={busy}
               onClick={() => {
-                if (confirm("이 메모를 삭제할까?"))
+                if (confirm("이 과제·할 일을 삭제할까? 연결된 하루 계획은 그대로 남아."))
                   void onDelete()
                     .then(onClose)
                     .catch((e) => setError(e.message));
@@ -471,7 +560,7 @@ export function NoteForm({
             </button>
           )}
           <button className="primary" disabled={busy}>
-            {busy ? "저장 중…" : "기억해두기"}
+            {busy ? "저장 중…" : "과제·할 일 저장"}
           </button>
         </div>
       </form>

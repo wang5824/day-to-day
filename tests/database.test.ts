@@ -51,6 +51,9 @@ test("SQL 스키마와 권한·친구 공개 범위·동시 수정 통합 검증
       start: "09:00",
       end: "10:00",
       done: true,
+      originalDate: "2026-10-20",
+      noteId: "bn",
+      stepId: "bs",
     },
   ];
   b.routines = [
@@ -65,6 +68,10 @@ test("SQL 스키마와 권한·친구 공개 범위·동시 수정 통합 검증
       weekdays: [0, 1, 2, 3, 4, 5, 6],
     },
   ];
+  b.dayOrder = { "2026-10-22": ["bp"] };
+  b.notes = [{ id: "bn", title: "BOB_PRIVATE_ASSIGNMENT", body: "BOB_PRIVATE_INSTRUCTIONS",
+    deadline: "2026-10-25", done: true, createdAt: "2026-10-20T00:00:00Z",
+    steps: [{ id: "bs", title: "BOB_PRIVATE_TASK", done: true }] }];
   b.journals = [
     {
       date: "2026-10-22",
@@ -89,6 +96,14 @@ test("SQL 스키마와 권한·친구 공개 범위·동시 수정 통합 검증
       const rows = await db.query("select * from planner_states");
       assert.equal(rows.rows.length, 1);
       assert.equal((rows.rows[0] as { owner_id: string }).owner_id, bob);
+      assert.equal(
+        (rows.rows[0] as { data: typeof b }).data.plans[0].originalDate,
+        "2026-10-20",
+      );
+      assert.deepEqual((rows.rows[0] as { data: typeof b }).data.dayOrder, b.dayOrder);
+      assert.deepEqual((rows.rows[0] as { data: typeof b }).data.notes, b.notes);
+      assert.equal((rows.rows[0] as { data: typeof b }).data.plans[0].noteId, "bn");
+      assert.equal((rows.rows[0] as { data: typeof b }).data.plans[0].stepId, "bs");
       await assert.rejects(db.query("update planner_states set revision=9"));
     },
   );
@@ -162,6 +177,8 @@ test("SQL 스키마와 권한·친구 공개 범위·동시 수정 통합 검증
     );
     assert.equal(out![0].tasks[0].title, "BOB_PRIVATE_TASK");
     assert(!JSON.stringify(out).includes("BOB_PRIVATE_DIARY"));
+    assert(!JSON.stringify(out).includes("BOB_PRIVATE_ASSIGNMENT"));
+    assert(!JSON.stringify(out).includes("BOB_PRIVATE_INSTRUCTIONS"));
   });
   await t.test("루틴의 월말 계산은 서버에서도 동일", async () => {
     await as(alice);

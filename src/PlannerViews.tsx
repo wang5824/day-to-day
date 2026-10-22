@@ -1,4 +1,7 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
+import { PlanOrigin } from "./Carryover";
+import { SortablePlans } from "./SortablePlans";
+import { orderedItemsFor } from "./planOrder";
 import {
   ChevronLeft,
   ChevronRight,
@@ -6,8 +9,6 @@ import {
   SlidersHorizontal,
   Repeat2,
   Pencil,
-  BookOpen,
-  ArrowUpRight,
   Check,
 } from "lucide-react";
 import {
@@ -23,7 +24,6 @@ import {
   routineLabel,
   type Planner,
   type DayItem,
-  type Note,
   type Routine,
 } from "./domain";
 export function Calendar({
@@ -39,6 +39,9 @@ export function Calendar({
   onCategories,
   dayView,
   setDayView,
+  busy,
+  onToggle,
+  onReorder,
 }: {
   data: Planner;
   date: string;
@@ -52,14 +55,31 @@ export function Calendar({
   onCategories: () => void;
   dayView: boolean;
   setDayView: (b: boolean) => void;
+  busy: boolean;
+  onToggle: (item: DayItem) => void;
+  onReorder: (ids: string[]) => Promise<void>;
 }) {
   const m = parseDay(month),
     year = m.getFullYear(),
     mo = m.getMonth(),
     days = monthDays(year, mo),
     today = dateKey();
-  const move = (n: number) => setMonth(dateKey(new Date(year, mo + n, 1, 12)));
+  const selectDay = (day: string) => {
+    setDate(day);
+    setMonth(day);
+  };
+  const move = (n: number) => selectDay(dateKey(new Date(year, mo + n, 1, 12)));
   const match = (i: DayItem) => filter === "all" || i.categoryId === filter;
+  const entries = days.map((day) => ({
+    day,
+    list: itemsFor(data, day).filter(match),
+  }));
+  const selectedItems = orderedItemsFor(data, date).filter(match);
+  const monthCount = entries.reduce(
+    (count, { day, list }) =>
+      count + (parseDay(day).getMonth() === mo ? list.length : 0),
+    0,
+  );
   return (
     <section className="card calendar-card">
       <div className="calendar-top">
@@ -87,24 +107,27 @@ export function Calendar({
             오늘
           </button>
         </div>
-        <div className="segmented">
+        <div className="segmented" role="group" aria-label="캘린더 보기">
           <button
             className={!dayView ? "selected" : ""}
+            aria-pressed={!dayView}
             onClick={() => setDayView(false)}
           >
             월
           </button>
           <button
             className={dayView ? "selected" : ""}
+            aria-pressed={dayView}
             onClick={() => setDayView(true)}
           >
             일
           </button>
         </div>
       </div>
-      <div className="category-filter">
+      <div className="category-filter" role="group" aria-label="카테고리 필터">
         <button
           className={filter === "all" ? "selected" : ""}
+          aria-pressed={filter === "all"}
           onClick={() => setFilter("all")}
         >
           전체
@@ -114,6 +137,7 @@ export function Calendar({
             <button
               key={c.id}
               className={filter === c.id ? "selected" : ""}
+              aria-pressed={filter === c.id}
               onClick={() => setFilter(c.id)}
             >
               <i style={{ background: c.color }} />
@@ -130,7 +154,7 @@ export function Calendar({
         <Timeline
           data={data}
           date={date}
-          setDate={setDate}
+          setDate={selectDay}
           onAdd={onAdd}
           onEdit={onEdit}
           filter={filter}
@@ -140,26 +164,33 @@ export function Calendar({
         <>
           <div className="calendar-scroll">
             <div className="weekdays">
-              {["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"].map((d) => (
+              {["일", "월", "화", "수", "목", "금", "토"].map((d) => (
                 <span key={d}>{d}</span>
               ))}
             </div>
             <div className="calendar-grid">
-              {days.map((day) => {
-                const list = itemsFor(data, day).filter(match);
+              {entries.map(({ day, list }) => {
                 return (
                   <div
                     key={day}
                     className={`cal-cell ${day === date ? "selected" : ""} ${parseDay(day).getMonth() !== mo ? "outside" : ""}`}
-                    onClick={() => setDate(day)}
+                    onClick={() => selectDay(day)}
                   >
                     <div className="cell-heading">
                       <button
                         className={`day-number ${day === today ? "today" : ""}`}
                         aria-label={`${dateLabel(day)}, 계획 ${list.length}개`}
-                        onClick={() => setDate(day)}
+                        aria-pressed={day === date}
+                        aria-current={day === today ? "date" : undefined}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          selectDay(day);
+                        }}
                       >
-                        {parseDay(day).getDate()}
+                        <span>{parseDay(day).getDate()}</span>
+                        <span className="mobile-day-count" aria-hidden="true">
+                          {list.length > 0 ? `${list.length}개` : ""}
+                        </span>
                       </button>
                       <button
                         className="cell-add"
@@ -185,7 +216,7 @@ export function Calendar({
                           title={item.title}
                           onClick={(e) => {
                             e.stopPropagation();
-                            setDate(day);
+                            selectDay(day);
                             onEdit(item);
                           }}
                         >
@@ -197,8 +228,9 @@ export function Calendar({
                     {list.length > 3 && (
                       <button
                         className="more-plans"
-                        onClick={() => {
-                          setDate(day);
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          selectDay(day);
                           setDayView(true);
                         }}
                       >
@@ -214,17 +246,53 @@ export function Calendar({
             <span>날짜를 선택해 하루의 계획을 확인해봐</span>
             <span>
               {mo + 1}월의 계획{" "}
-              <strong>
-                {days
-                  .filter((d) => parseDay(d).getMonth() === mo)
-                  .reduce(
-                    (n, d) => n + itemsFor(data, d).filter(match).length,
-                    0,
-                  )}
-                개
-              </strong>
+              <strong>{monthCount}개</strong>
             </span>
           </div>
+          <section className="calendar-agenda" aria-labelledby="agenda-heading">
+            <div className="agenda-heading">
+              <div>
+                <p className="hint">
+                  {date === today ? "오늘의 계획" : "선택한 날의 계획"}
+                </p>
+                <h3 id="agenda-heading">{dateLabel(date)}</h3>
+              </div>
+              <button className="outline" onClick={() => onAdd(date)}>
+                <Plus size={16} /> 계획 추가
+              </button>
+            </div>
+            <p className="agenda-summary" role="status">
+              {filter !== "all" && `${categoryFor(data, filter).name} · `}
+              {selectedItems.length}개 중{" "}
+              {selectedItems.filter((item) => item.done).length}개 완료
+            </p>
+            {selectedItems.length ? (
+              <SortablePlans
+                key={`order:${date}:${filter}`}
+                items={selectedItems}
+                data={data}
+                busy={busy}
+                variant="agenda"
+                onEdit={onEdit}
+                onToggle={onToggle}
+                onReorder={onReorder}
+              />
+            ) : (
+              <div className="agenda-empty">
+                <p>
+                  {filter === "all"
+                    ? "아직 계획이 없는 날이에요."
+                    : "이 카테고리의 계획이 없어요."}
+                </p>
+                <button
+                  className="text-button"
+                  onClick={() => filter === "all" ? onAdd(date) : setFilter("all")}
+                >
+                  {filter === "all" ? "첫 계획 추가하기" : "전체 계획 보기"}
+                </button>
+              </div>
+            )}
+          </section>
         </>
       )}
     </section>
@@ -247,11 +315,35 @@ export function Timeline({
   filter?: string;
   embedded?: boolean;
 }) {
+  const [now, setNow] = useState(() => new Date());
+  const isToday = date === dateKey(now);
+  const nowMinutes = now.getHours() * 60 + now.getMinutes();
+  const nowLabel = `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
   const scroll = useRef<HTMLDivElement>(null),
     items = itemsFor(data, date).filter(
       (i) => filter === "all" || i.categoryId === filter,
     ),
     allDay = items.filter((i) => !i.start);
+  useEffect(() => {
+    const refresh = () => setNow(new Date());
+    const interval = window.setInterval(refresh, 30_000);
+    window.addEventListener("focus", refresh);
+    document.addEventListener("visibilitychange", refresh);
+    return () => {
+      window.clearInterval(interval);
+      window.removeEventListener("focus", refresh);
+      document.removeEventListener("visibilitychange", refresh);
+    };
+  }, []);
+  function scrollToNow() {
+    const current = new Date();
+    setNow(current);
+    if (!scroll.current) return;
+    scroll.current.scrollTo({
+      top: 13 + ((current.getHours() * 60 + current.getMinutes()) * 56) / 60 - scroll.current.clientHeight / 2,
+      behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth",
+    });
+  }
   useEffect(() => {
     if (scroll.current) scroll.current.scrollTop = 7 * 56;
   }, [date]);
@@ -280,12 +372,13 @@ export function Timeline({
           오늘
         </button>
       </div>
-      <p className="hint small timeline-tip">
-        시간을 눌러 그 시간에 계획을 추가할 수 있어.
-      </p>
+      <div className="timeline-tools">
+        <p className="hint small timeline-tip">시간을 눌러 그 시간에 계획을 추가할 수 있어.</p>
+        {isToday && <button className="text-button" onClick={scrollToNow}>현재 시간으로</button>}
+      </div>
       <div className="all-day">
         <small>
-          하루 종일 <b>{allDay.length}</b>
+          시간 미정 <b>{allDay.length}</b>
         </small>
         <div>
           {allDay.map((i) => {
@@ -297,16 +390,19 @@ export function Timeline({
                 style={{ background: `${c.color}22`, borderColor: c.color }}
                 onClick={() => onEdit(i)}
               >
-                <strong>
-                  {i.routineId && <Repeat2 size={12} />} {i.title}
-                </strong>
+                <span className="grow">
+                  <strong>
+                    {i.routineId && <Repeat2 size={12} />} {i.title}
+                  </strong>
+                  <PlanOrigin plan={i} />
+                </span>
                 <small>{c.name}</small>
               </button>
             );
           })}
           {!allDay.length && (
             <button className="empty-all-day" onClick={() => onAdd(date)}>
-              ＋ 하루 종일 계획 추가
+              ＋ 시간 미정 계획 추가
             </button>
           )}
         </div>
@@ -333,6 +429,12 @@ export function Timeline({
             );
           })}
           <div className="time-events">
+            {isToday && (
+              <div className="current-time-line" style={{ top: (nowMinutes * 56) / 60 }}
+                aria-label={`현재 시간 ${nowLabel}`}>
+                <span>{nowLabel}</span>
+              </div>
+            )}
             {positions.map(({ item: i, column, columns }) => {
               const c = categoryFor(data, i.categoryId);
               return (
@@ -351,6 +453,7 @@ export function Timeline({
                     borderColor: c.color,
                   }}
                   onClick={() => onEdit(i)}
+                  title={i.originalDate ? `${i.title} · ${i.originalDate}에서 가져옴` : i.title}
                 >
                   <strong>
                     {i.done && "✓ "}
@@ -359,6 +462,7 @@ export function Timeline({
                   <small>
                     {i.start} — {i.end} · {c.name}
                   </small>
+                  <PlanOrigin plan={i} />
                 </button>
               );
             })}
@@ -431,101 +535,6 @@ export function Routines({
         <Plus size={15} />
         루틴 추가
       </button>
-    </section>
-  );
-}
-export function Notes({
-  data,
-  onAdd,
-  onEdit,
-  onToggle,
-  onPlan,
-  busy,
-}: {
-  data: Planner;
-  onAdd: () => void;
-  onEdit: (n: Note) => void;
-  onToggle: (n: Note) => void;
-  onPlan: (n: Note) => void;
-  busy: boolean;
-}) {
-  const notes = data.notes
-    .slice()
-    .sort(
-      (a, b) =>
-        Number(a.done) - Number(b.done) ||
-        (a.deadline || "9999").localeCompare(b.deadline || "9999") ||
-        b.createdAt.localeCompare(a.createdAt),
-    );
-  return (
-    <section className="card notes-card">
-      <div className="row between">
-        <div>
-          <div className="eyebrow">KEEP IN MIND</div>
-          <h2>
-            기억해둘 일 <span className="count">{notes.length}</span>
-          </h2>
-        </div>
-        <span className="badge">나만 보기</span>
-      </div>
-      <p className="hint">
-        메모만 가볍게 남겨도 좋아.
-        <br />
-        마감일이 있는 일은 날짜순으로, 날짜 없는 메모는 아래에 모아뒀어.
-      </p>
-      {!notes.length ? (
-        <div className="empty">
-          <BookOpen size={34} />
-          <h3>머릿속에 두던 생각, 여기에.</h3>
-          <p>
-            기억할 내용을 적어봐.
-            <br />
-            마감일은 필요할 때만 넣으면 돼.
-          </p>
-          <button className="primary" onClick={onAdd}>
-            <Plus size={16} />
-            기억할 일 추가
-          </button>
-        </div>
-      ) : (
-        notes.map((n) => (
-          <article className={`note-row ${n.done ? "done" : ""}`} key={n.id}>
-            <button
-              className={`check ${n.done ? "checked" : ""}`}
-              aria-label={`${n.title} 완료 상태 변경`}
-              disabled={busy}
-              onClick={() => onToggle(n)}
-            >
-              {n.done && <Check size={13} />}
-            </button>
-            <div className="grow">
-              <button className="note-title" onClick={() => onEdit(n)}>
-                {n.title}
-              </button>
-              {n.deadline ? (
-                <span
-                  className={`deadline ${n.deadline < dateKey() && !n.done ? "overdue" : ""}`}
-                >
-                  {dateLabel(n.deadline)} 마감
-                </span>
-              ) : (
-                <small className="muted">날짜 없는 메모</small>
-              )}
-              {n.body && <p className="note-body">{n.body}</p>}
-              <button className="text-button" onClick={() => onPlan(n)}>
-                계획에 담기 <ArrowUpRight size={14} />
-              </button>
-            </div>
-            <button
-              className="icon"
-              aria-label={`${n.title} 수정`}
-              onClick={() => onEdit(n)}
-            >
-              <Pencil size={16} />
-            </button>
-          </article>
-        ))
-      )}
     </section>
   );
 }
