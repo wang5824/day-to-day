@@ -55,7 +55,7 @@ export function FocusTimer({
   useEffect(() => {
     if (state.deadline && left === 0) {
       setState((s) => ({ ...s, deadline: null, remaining: 0 }));
-      onMessage("집중 시간이 끝났어. 잠깐 쉬어가도 좋아!");
+      onMessage("집중 시간이 끝났어요. 잠깐 쉬어가셔도 좋아요!");
       try {
         const ctx = audioRef.current;
         if (ctx) {
@@ -75,7 +75,7 @@ export function FocusTimer({
           Notification.permission === "granted"
         )
           new Notification("day to day · 집중 완료", {
-            body: "수고했어. 잠깐 쉬어가도 좋아!",
+            body: "수고하셨어요. 잠깐 쉬어가셔도 좋아요!",
           });
       } catch {}
     }
@@ -155,19 +155,19 @@ export function FocusTimer({
             return;
           }
           if (!("Notification" in window)) {
-            onMessage("이 브라우저는 알림을 지원하지 않아.");
+            onMessage("이 브라우저는 알림을 지원하지 않아요.");
             return;
           }
           const permission = await Notification.requestPermission();
           setState((s) => ({ ...s, notify: permission === "granted" }));
           if (permission !== "granted")
-            onMessage("주소창의 사이트 설정에서 알림을 허용해줘.");
+            onMessage("주소창의 사이트 설정에서 알림을 허용해 주세요.");
         }}
       >
         <Bell size={13} />
         {state.notify ? "종료 알림 끄기" : "종료 알림 켜기"}
       </button>
-      <p className="hint tiny">브라우저가 열려 있을 때 알림을 받을 수 있어.</p>
+      <p className="hint tiny">브라우저가 열려 있을 때 알림을 받을 수 있어요.</p>
       {settings && (
         <Modal title="나를 위한 집중시간" onClose={() => setSettings(false)}>
           <form
@@ -175,7 +175,7 @@ export function FocusTimer({
               e.preventDefault();
               const seconds = (hours * 60 + mins) * 60;
               if (seconds < 60 || seconds > 86340) {
-                onMessage("1분부터 23시간 59분까지 설정할 수 있어.");
+                onMessage("1분부터 23시간 59분까지 설정할 수 있어요.");
                 return;
               }
               setState((s) => ({
@@ -212,7 +212,7 @@ export function FocusTimer({
                 />
               </label>
             </div>
-            <p className="hint">적용하면 타이머가 설정한 시간으로 초기화돼.</p>
+            <p className="hint">적용하면 타이머가 설정한 시간으로 초기화돼요.</p>
             <button className="primary full">시간 적용</button>
           </form>
         </Modal>

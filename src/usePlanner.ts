@@ -128,7 +128,7 @@ export function usePlanner() {
     };
   }, [refresh]);
   async function commit(change: (prev: Planner) => Planner) {
-    if (lock.current) throw Error("앞선 저장이 끝나면 다시 시도해줘.");
+    if (lock.current) throw Error("앞선 저장이 끝나면 다시 시도해 주세요.");
     lock.current = true;
     setBusy(true);
     const id = owner.current;

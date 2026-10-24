@@ -28,16 +28,16 @@ export function TaskBoard({ data, busy, onAdd, onEdit, onSplit, onToggle, onPlan
       </div>
       <span className="badge">나만 보기</span>
     </div>
-    <p className="hint">마감일을 적어두고, 할 날짜를 정해 계획에 담아봐.<br />여러 날 필요한 일은 나눠서 할 수 있어.</p>
+    <p className="hint">마감일을 적어두고, 할 날짜를 정해 계획에 담아 보세요.<br />여러 날 필요한 일은 나눠서 할 수 있어요.</p>
     {!notes.length && <div className="empty">
-      <BookOpen size={34} /><h3>해야 할 일을 여기에 모아봐.</h3>
-      <p>해야 할 일과 마감일을 적어두면<br />하루 계획을 짤 때 쉽게 가져올 수 있어.</p>
+      <BookOpen size={34} /><h3>해야 할 일을 여기에 모아 보세요.</h3>
+      <p>해야 할 일과 마감일을 적어두면<br />하루 계획을 짤 때 쉽게 가져올 수 있어요.</p>
       <button className="primary" onClick={onAdd}><Plus size={16} />과제·할 일 추가</button>
     </div>}
     {notes.map((note) => <article className={`note-row task-row ${note.done ? "done" : ""}`} key={note.id}>
       <button className={`check ${note.done ? "checked" : ""}`} disabled={busy}
         aria-pressed={note.done} aria-label={`${note.title} ${note.steps ? "전체 " : ""}${note.done ? "완료 취소" : "완료하기"}`}
-        title={note.steps ? "나눈 할 일과 연결된 계획을 모두 함께 변경해" : "연결된 계획도 함께 변경돼"}
+        title={note.steps ? "나눈 할 일과 연결된 계획을 모두 함께 변경해요" : "연결된 계획도 함께 변경돼요"}
         onClick={() => onToggle(note)}>{note.done && <Check size={13} />}</button>
       <div className="grow">
         <button className="note-title" onClick={() => onEdit(note)}>{note.title}</button>
@@ -55,7 +55,7 @@ export function TaskBoard({ data, busy, onAdd, onEdit, onSplit, onToggle, onPlan
             aria-valuemin={0} aria-valuemax={note.steps.length} aria-valuenow={note.steps.filter((s) => s.done).length}>
             <span style={{ width: `${note.steps.filter((s) => s.done).length / note.steps.length * 100}%` }} />
           </div>
-          <p className="hint">나눈 할 일을 모두 끝내면 전체 항목이 자동으로 완료돼.</p>
+          <p className="hint">나눈 할 일을 모두 끝내면 전체 항목이 자동으로 완료돼요.</p>
           {note.steps.map((step) => <div className="task-step" key={step.id}>
             <button className={`check ${step.done ? "checked" : ""}`} disabled={busy}
               aria-pressed={step.done} aria-label={`${step.title} ${step.done ? "완료 취소" : "완료하기"}`}

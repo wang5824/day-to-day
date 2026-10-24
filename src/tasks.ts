@@ -9,10 +9,10 @@ export function savePlan(data: Planner, plan: Plan): Planner {
   if (plan.noteId) {
     const note = data.notes.find((n) => n.id === plan.noteId);
     const unit = note?.steps ? note.steps.find((s) => s.id === plan.stepId) : note;
-    if (!unit) throw Error("연결할 과제·할 일이 변경됐어. 최신 목록에서 다시 선택해줘.");
+    if (!unit) throw Error("연결할 과제·할 일이 변경됐어요. 최신 목록에서 다시 선택해 주세요.");
     const linked = taskPlan(data, plan.noteId, plan.stepId);
-    if (linked && linked.id !== plan.id) throw Error("이미 계획에 담은 할 일이야. 기존 계획의 날짜를 변경해줘.");
-    if (!previous && unit.done) throw Error("이미 완료된 할 일이야. 과제·할 일 목록을 다시 확인해줘.");
+    if (linked && linked.id !== plan.id) throw Error("이미 계획에 담은 할 일이에요. 기존 계획의 날짜를 변경해 주세요.");
+    if (!previous && unit.done) throw Error("이미 완료된 할 일이에요. 과제·할 일 목록을 다시 확인해 주세요.");
   }
   return { ...data, plans: [...data.plans.filter((p) => p.id !== plan.id),
     { ...plan, done: previous?.done ?? plan.done }] };
@@ -52,9 +52,9 @@ export function reconcileTasks(previous: Planner, next: Planner): Planner {
 
 export function toggleTask(data: Planner, noteId: string, stepId?: string): Planner {
   const note = data.notes.find((n) => n.id === noteId);
-  if (!note) throw Error("과제·할 일을 찾을 수 없어. 목록을 새로 불러와줘.");
+  if (!note) throw Error("과제·할 일을 찾을 수 없어요. 목록을 새로 불러와 주세요.");
   const unit = stepId ? note.steps?.find((s) => s.id === stepId) : note;
-  if (!unit) throw Error("할 일을 찾을 수 없어. 목록을 새로 불러와줘.");
+  if (!unit) throw Error("할 일을 찾을 수 없어요. 목록을 새로 불러와 주세요.");
   const done = !unit.done;
   const steps = note.steps?.map((s) => !stepId || s.id === stepId ? { ...s, done } : s);
   const updated = { ...note, done: steps ? steps.every((s) => s.done) : done, ...(steps ? { steps } : {}) };
@@ -67,7 +67,7 @@ export function toggleTask(data: Planner, noteId: string, stepId?: string): Plan
 
 export function saveTask(data: Planner, note: Note): Planner {
   const previous = data.notes.find((n) => n.id === note.id);
-  if (previous?.steps && !note.steps) throw Error("할 일 구성이 변경됐어. 다시 열어서 수정해줘.");
+  if (previous?.steps && !note.steps) throw Error("할 일 구성이 변경됐어요. 다시 열어서 수정해 주세요.");
   // Existing linked work becomes the first step when a task is split later.
   const splitting = !previous?.steps && !!note.steps;
   const steps = note.steps?.map((s, index) => ({ ...s,

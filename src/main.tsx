@@ -15,8 +15,8 @@ class ErrorBoundary extends React.Component<
     return this.state.error ? (
       <div className="login-screen">
         <div className="card">
-          <h2>화면을 불러오지 못했어.</h2>
-          <p>새로고침해서 다시 연결해줘. 저장된 기록은 삭제하지 않아.</p>
+          <h2>화면을 불러오지 못했어요.</h2>
+          <p>새로고침해서 다시 연결해 주세요. 저장된 기록은 삭제하지 않아요.</p>
           <button className="primary" onClick={() => location.reload()}>
             다시 열기
           </button>

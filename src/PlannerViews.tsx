@@ -243,7 +243,7 @@ export function Calendar({
             </div>
           </div>
           <div className="calendar-footer">
-            <span>날짜를 선택해 하루의 계획을 확인해봐</span>
+            <span>날짜를 선택해 하루의 계획을 확인해 보세요</span>
             <span>
               {mo + 1}월의 계획{" "}
               <strong>{monthCount}개</strong>
@@ -373,7 +373,7 @@ export function Timeline({
         </button>
       </div>
       <div className="timeline-tools">
-        <p className="hint small timeline-tip">시간을 눌러 그 시간에 계획을 추가할 수 있어.</p>
+        <p className="hint small timeline-tip">시간을 눌러 그 시간에 계획을 추가할 수 있어요.</p>
         {isToday && <button className="text-button" onClick={scrollToNow}>현재 시간으로</button>}
       </div>
       <div className="all-day">
@@ -495,7 +495,7 @@ export function Routines({
         <span className="badge">{data.routines.length}</span>
       </div>
       <p className="hint">
-        반복되는 날마다 플랜·캘린더·할 일에 자동으로 표시돼.
+        반복되는 날마다 플랜·캘린더·할 일에 자동으로 표시돼요.
       </p>
       {data.routines.map((r) => {
         const item = todayItems.find((i) => i.routineId === r.id),
@@ -529,7 +529,7 @@ export function Routines({
         );
       })}
       {!data.routines.length && (
-        <p className="empty-text">매일 조금씩 하고 싶은 일을 정해볼까?</p>
+        <p className="empty-text">매일 조금씩 하고 싶은 일을 정해 볼까요?</p>
       )}
       <button className="outline dashed full" onClick={onAdd}>
         <Plus size={15} />

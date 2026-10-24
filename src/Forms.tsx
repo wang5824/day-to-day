@@ -179,12 +179,12 @@ export function PlanForm({
       !validateTime(timed ? start : "", timed ? end : "")
     ) {
       setError(
-        "제목·날짜를 확인하고, 종료 시간을 시작 시간보다 늦게 설정해줘.",
+        "제목·날짜를 확인하고, 종료 시간을 시작 시간보다 늦게 설정해 주세요.",
       );
       return;
     }
     if (recurring && !weekdays.length) {
-      setError("반복할 요일을 하나 이상 선택해줘.");
+      setError("반복할 요일을 하나 이상 선택해 주세요.");
       return;
     }
     const common = {
@@ -211,7 +211,7 @@ export function PlanForm({
     } catch (e) {
       setError(
         (e as Error).message ||
-          "저장하지 못했어. 최신 기록을 불러온 뒤 다시 시도해줘.",
+          "저장하지 못했어요. 최신 기록을 불러온 뒤 다시 시도해 주세요.",
       );
     }
   }
@@ -236,7 +236,7 @@ export function PlanForm({
             <button type="button" className="outline full" aria-expanded={pickerOpen}
               onClick={() => setPickerOpen(!pickerOpen)}>과제·할 일에서 가져오기</button>
             {pickerOpen && <div className="task-picker-list">
-              {!availableNotes.length && <p className="hint">진행 중인 항목이 없어. ‘과제·할 일’에서 먼저 등록해줘.</p>}
+              {!availableNotes.length && <p className="hint">진행 중인 항목이 없어요. ‘과제·할 일’에서 먼저 등록해 주세요.</p>}
               {availableNotes.map((n) => (
                 <div key={n.id} className="task-picker-group">
                   <strong>{n.title}</strong>
@@ -262,12 +262,12 @@ export function PlanForm({
         {linkedNote && <div className="task-link-info">
           <strong>연결된 과제·할 일 · {linkedNote.title}</strong>
           <span>{linkedNote.deadline ? `${dateLabel(linkedNote.deadline)} 마감 · ${deadlineLabel(linkedNote.deadline)}` : "마감일 없음"}</span>
-          <small>{linkedNote.steps ? "이 할 일을 완료하면 전체 진행률에 반영돼." : "계획을 완료하면 연결된 항목도 함께 완료돼."}</small>
+          <small>{linkedNote.steps ? "이 할 일을 완료하면 전체 진행률에 반영돼요." : "계획을 완료하면 연결된 항목도 함께 완료돼요."}</small>
           {!editing && <button type="button" className="text-button" onClick={() => setLink({ noteId: undefined, stepId: undefined })}>연결 해제</button>}
         </div>}
 
         <label>
-          {recurring ? "어떤 할 일을 반복할까?" : "무엇을 할까?"}
+          {recurring ? "어떤 할 일을 반복할까요?" : "무엇을 할까요?"}
           <input
             autoFocus
             required
@@ -380,9 +380,9 @@ export function PlanForm({
         <TimeFields {...{ timed, setTimed, start, setStart, end, setEnd }} />
         <p className="hint">
           {recurring
-            ? "반복되는 날짜의 플랜과 캘린더에 나타나. 완료 체크는 날짜별로 따로 기록돼."
-            : "저장하면 플랜·캘린더·할 일에 함께 반영돼."}
-          {r && " 루틴 수정은 이 루틴의 모든 날짜에 적용돼."}
+            ? "반복되는 날짜의 플랜과 캘린더에 나타나요. 완료 체크는 날짜별로 따로 기록돼요."
+            : "저장하면 플랜·캘린더·할 일에 함께 반영돼요."}
+          {r && " 루틴 수정은 이 루틴의 모든 날짜에 적용돼요."}
         </p>
         {error && (
           <p className="error" role="alert">
@@ -399,8 +399,8 @@ export function PlanForm({
                 if (
                   window.confirm(
                     recurring
-                      ? "이 루틴과 날짜별 완료 기록을 삭제할까?"
-                      : "이 계획을 삭제할까?",
+                      ? "이 루틴과 날짜별 완료 기록을 삭제할까요?"
+                      : "이 계획을 삭제할까요?",
                   )
                 )
                   void onDelete()
@@ -465,7 +465,7 @@ export function NoteForm({
           e.preventDefault();
           try {
             if (!title.trim() || (deadline && !validDate(deadline)) || steps?.some((s) => !s.title.trim()))
-              throw Error("제목과 마감일, 나눈 할 일의 제목을 확인해줘.");
+              throw Error("제목과 마감일, 나눈 할 일의 제목을 확인해 주세요.");
             await onSave({
               id: note?.id || uid(),
               title: title.trim(),
@@ -482,7 +482,7 @@ export function NoteForm({
         }}
       >
         <label>
-          어떤 과제·할 일이야?
+          어떤 과제·할 일인가요?
           <input
             required
             maxLength={200}
@@ -513,7 +513,7 @@ export function NoteForm({
         <section className="task-split-editor">
           {steps ? <>
             <strong>나눠서 할 일</strong>
-            <p className="hint">각각 다른 날짜에 계획할 수 있어. 모두 완료하면 전체 항목이 완료돼.</p>
+            <p className="hint">각각 다른 날짜에 계획할 수 있어요. 모두 완료하면 전체 항목이 완료돼요.</p>
             {steps.map((step, index) => (
               <div className="task-step-field" key={step.id}>
                 <label>할 일 {index + 1}{step.done ? " · 완료" : ""}
@@ -527,17 +527,17 @@ export function NoteForm({
             ))}
             <button type="button" className="outline full" disabled={steps.length >= 100 || busy}
               onClick={() => setSteps([...steps, { id: uid(), title: "", done: false }])}><Plus size={14} />할 일 더 나누기</button>
-            <p className="hint">기존 계획은 첫 할 일로 이어져. 나눈 할 일을 삭제해도 이미 만든 하루 계획은 남아.</p>
+            <p className="hint">기존 계획은 첫 할 일로 이어져요. 나눈 할 일을 삭제해도 이미 만든 하루 계획은 남아요.</p>
             {!note?.steps && <button type="button" className="text-button" onClick={() => setSteps(undefined)}>나누기 취소</button>}
           </> : <>
             <button type="button" className="outline full" onClick={() => setSteps([
               { id: uid(), title: existingPlan?.title || title, done: note?.done || false },
               { id: uid(), title: "", done: false },
             ])}>나눠서 하기</button>
-            <p className="hint">여러 날 필요한 일이라면 작은 할 일로 나눠봐.</p>
+            <p className="hint">여러 날 필요한 일이라면 작은 할 일로 나눠 보세요.</p>
           </>}
         </section>
-        <p className="hint">마감일과 실제 작업 날짜는 별개야. 저장 후 ‘계획에 담기’로 날짜를 정할 수 있어.</p>
+        <p className="hint">마감일과 실제 작업 날짜는 별개예요. 저장 후 ‘계획에 담기’로 날짜를 정할 수 있어요.</p>
         {error && (
           <p className="error" role="alert">
             {error}
@@ -550,7 +550,7 @@ export function NoteForm({
               type="button"
               disabled={busy}
               onClick={() => {
-                if (confirm("이 과제·할 일을 삭제할까? 연결된 하루 계획은 그대로 남아."))
+                if (confirm("이 과제·할 일을 삭제할까요? 연결된 하루 계획은 그대로 남아요."))
                   void onDelete()
                     .then(onClose)
                     .catch((e) => setError(e.message));
@@ -590,8 +590,8 @@ export function CategoryForm({
       busy={busy}
     >
       <p className="hint">
-        항목 옆 동그라미를 누르고 색을 골라봐. 삭제한 카테고리의 계획은 미분류에
-        남아 있어.
+        항목 옆 동그라미를 누르고 색을 골라 보세요. 삭제한 카테고리의 계획은 미분류에
+        남아 있어요.
       </p>
       <form
         onSubmit={async (e) => {

@@ -10,12 +10,12 @@ export function orderedItemsFor(data: Planner, date: string): DayItem[] {
 
 // Replace only the visible slots: category-filtered moves leave hidden items in place.
 export function setDayItemOrder(data: Planner, date: string, visibleIds: string[]): Planner {
-  if (!validDate(date)) throw Error("순서를 바꿀 날짜를 확인해줘.");
+  if (!validDate(date)) throw Error("순서를 바꿀 날짜를 확인해 주세요.");
   const items = orderedItemsFor(data, date);
   const current = new Set(items.map((item) => item.id));
   const selected = new Set(visibleIds);
   if (selected.size !== visibleIds.length || visibleIds.some((id) => !current.has(id)))
-    throw Error("계획 목록이 변경됐어. 최신 목록에서 다시 순서를 바꿔줘.");
+    throw Error("계획 목록이 변경됐어요. 최신 목록에서 다시 순서를 바꿔 주세요.");
   let index = 0;
   const order = items.map((item) => selected.has(item.id) ? visibleIds[index++] : item.id);
   return { ...data, dayOrder: { ...data.dayOrder, [date]: order } };

@@ -89,7 +89,7 @@ export function Carryover({
           <CalendarClock size={22} aria-hidden="true" />
           <div className="grow">
             <strong>남겨둔 계획 {all.length}개</strong>
-            <p>오늘 다시 시작할 일을 골라봐.</p>
+            <p>오늘 다시 시작할 일을 골라 보세요.</p>
           </div>
           <button className="outline" disabled={busy} onClick={() => {
             setSelected([]);
@@ -105,8 +105,8 @@ export function Carryover({
       {receipt && (
         <div className="carryover-result">
           <div className="grow" role="status">
-            <strong>{receipt.changes.length}개 계획을 오늘로 옮겼어.</strong>
-            <p>새로고침 전까지 마지막 이동을 되돌릴 수 있어.</p>
+            <strong>{receipt.changes.length}개 계획을 오늘로 옮겼어요.</strong>
+            <p>새로고침 전까지 마지막 이동을 되돌릴 수 있어요.</p>
           </div>
           <button className="outline" disabled={busy} onClick={() => void undo()}>
             <RotateCcw size={15} /> 되돌리기
@@ -121,8 +121,8 @@ export function Carryover({
       {open && (
         <Modal title="남겨둔 계획 가져오기" onClose={() => setOpen(false)} busy={busy}>
           <p className="hint carryover-description">
-            {dateLabel(today)}로 옮길 계획을 골라줘. 원래 날짜에서는 빠지고,
-            그날의 계획 수와 달성률도 바뀌어. 반복 루틴은 가져오지 않아.
+            {dateLabel(today)}로 옮길 계획을 골라 주세요. 원래 날짜에서는 빠지고,
+            그날의 계획 수와 달성률도 바뀌어요. 반복 루틴은 가져오지 않아요.
           </p>
           <div className="carryover-toolbar">
             <label className="carryover-select-all">
@@ -153,7 +153,7 @@ export function Carryover({
               );
             })}
           </ul>
-          {!shown.length && <p className="hint">{all.length ? "최근 7일에는 남겨둔 계획이 없어. 더 이전의 계획을 확인해봐." : "가져올 미완료 계획이 없어."}</p>}
+          {!shown.length && <p className="hint">{all.length ? "최근 7일에는 남겨둔 계획이 없어요. 더 이전의 계획을 확인해 보세요." : "가져올 미완료 계획이 없어요."}</p>}
           {!includeOlder && all.length > shown.length && (
             <button className="outline full" disabled={busy} onClick={() => setIncludeOlder(true)}>
               더 이전의 계획 {all.length - shown.length}개 보기
@@ -165,7 +165,7 @@ export function Carryover({
             기존 시간 유지
           </label>
           <p className="hint carryover-description">
-            {keepTimes ? "오늘의 다른 일정과 시간이 겹칠 수 있어." : "기본은 시간 미지정이야. 가져온 뒤 오늘에 맞게 시간을 정해줘."}
+            {keepTimes ? "오늘의 다른 일정과 시간이 겹칠 수 있어요." : "기본은 시간 미지정이에요. 가져온 뒤 오늘에 맞게 시간을 정해 주세요."}
           </p>
           {formError && <p className="error" role="alert">{formError}</p>}
           <div className="carryover-actions">

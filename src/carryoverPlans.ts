@@ -34,14 +34,14 @@ export function movePlansToToday(
   today: string,
   keepTimes = false,
 ): { data: Planner; receipt: CarryoverReceipt } {
-  if (!validDate(today)) throw Error("옮길 날짜를 확인해줘.");
+  if (!validDate(today)) throw Error("옮길 날짜를 확인해 주세요.");
   const selected = new Set(ids);
-  if (!selected.size) throw Error("옮길 계획을 하나 이상 선택해줘.");
+  if (!selected.size) throw Error("옮길 계획을 하나 이상 선택해 주세요.");
   const eligible = new Set(
     unfinishedPlans(data, today, true).map((plan) => plan.id),
   );
   if ([...selected].some((id) => !eligible.has(id)))
-    throw Error("선택한 계획이 변경됐어. 최신 목록을 확인하고 다시 선택해줘.");
+    throw Error("선택한 계획이 변경됐어요. 최신 목록을 확인하고 다시 선택해 주세요.");
 
   const receipt: CarryoverReceipt = { changes: [], sourceOrders: {} };
   const plans = data.plans.map((plan) => {
@@ -69,7 +69,7 @@ export function undoCarryover(data: Planner, receipt: CarryoverReceipt): Planner
     const plan = current.get(after.id);
     if (!plan || fields.some((field) => plan[field] !== after[field]))
       throw Error(
-        "옮긴 뒤 수정·완료·삭제된 계획이 있어 되돌릴 수 없어. 계획에서 날짜를 직접 바꿔줘.",
+        "옮긴 뒤 수정·완료·삭제된 계획이 있어 되돌릴 수 없어요. 계획에서 날짜를 직접 바꿔 주세요.",
       );
   }
   const originals = new Map(

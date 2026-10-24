@@ -234,16 +234,16 @@ export function assertPlanner(value: unknown): asserts value is Planner {
     typeof d.completions !== "object" ||
     !d.completions
   )
-    throw Error("지원하지 않는 데이터 형식이야.");
-  if (d.categories.length > 40) throw Error("카테고리는 최대 40개야.");
+    throw Error("지원하지 않는 데이터 형식이에요.");
+  if (d.categories.length > 40) throw Error("카테고리는 최대 40개예요.");
   if (d.dayOrder !== undefined) {
     if (!d.dayOrder || typeof d.dayOrder !== "object" || Array.isArray(d.dayOrder))
-      throw Error("계획 순서 형식이 올바르지 않아.");
+      throw Error("계획 순서 형식이 올바르지 않아요.");
     for (const [date, ids] of Object.entries(d.dayOrder)) {
       if (!validDate(date) || !Array.isArray(ids) ||
           ids.some((id) => typeof id !== "string" || !id) ||
           new Set(ids).size !== ids.length)
-        throw Error("계획 순서 형식이 올바르지 않아.");
+        throw Error("계획 순서 형식이 올바르지 않아요.");
     }
   }
   for (const c of d.categories)
@@ -253,7 +253,7 @@ export function assertPlanner(value: unknown): asserts value is Planner {
       c.name.length > 40 ||
       !/^#[0-9a-f]{6}$/i.test(c.color)
     )
-      throw Error("카테고리 데이터가 올바르지 않아.");
+      throw Error("카테고리 데이터가 올바르지 않아요.");
   for (const p of [...d.plans, ...d.routines])
     if (
       !p.id ||
@@ -262,14 +262,14 @@ export function assertPlanner(value: unknown): asserts value is Planner {
       typeof p.categoryId !== "string" ||
       !validateTime(p.start, p.end)
     )
-      throw Error("계획의 제목 또는 시간을 확인해줘.");
+      throw Error("계획의 제목 또는 시간을 확인해 주세요.");
   for (const p of d.plans)
     if (
       !validDate(p.date) ||
       typeof p.done !== "boolean" ||
       (p.originalDate !== undefined && !validDate(p.originalDate))
     )
-      throw Error("계획 날짜가 올바르지 않아.");
+      throw Error("계획 날짜가 올바르지 않아요.");
   for (const r of d.routines)
     if (
       !validDate(r.startDate) ||
@@ -278,7 +278,7 @@ export function assertPlanner(value: unknown): asserts value is Planner {
       !r.weekdays.length ||
       r.weekdays.some((n) => !Number.isInteger(n) || n < 0 || n > 6)
     )
-      throw Error("루틴의 반복 설정을 확인해줘.");
+      throw Error("루틴의 반복 설정을 확인해 주세요.");
   for (const n of d.notes)
     if (
       !n.id ||
@@ -289,14 +289,14 @@ export function assertPlanner(value: unknown): asserts value is Planner {
       (n.deadline && !validDate(n.deadline)) ||
       typeof n.done !== "boolean"
     )
-      throw Error("과제·할 일 형식을 확인해줘.");
+      throw Error("과제·할 일 형식을 확인해 주세요.");
   for (const n of d.notes) {
     if (n.steps !== undefined && (!Array.isArray(n.steps) || !n.steps.length || n.steps.length > 100 ||
         n.steps.some((s) => !s || typeof s.id !== "string" || !s.id || typeof s.title !== "string" ||
           !s.title.trim() || s.title.length > 200 || typeof s.done !== "boolean") ||
         new Set(n.steps.map((s) => s.id)).size !== n.steps.length ||
         n.done !== n.steps.every((s) => s.done)))
-      throw Error("나눈 할 일의 제목과 완료 상태를 확인해줘.");
+      throw Error("나눈 할 일의 제목과 완료 상태를 확인해 주세요.");
   }
   const linked = new Set<string>();
   for (const p of d.plans) {
@@ -305,11 +305,11 @@ export function assertPlanner(value: unknown): asserts value is Planner {
     const step = note?.steps?.find((s) => s.id === p.stepId);
     if (typeof p.noteId !== "string" || !note ||
         (note.steps ? !step : p.stepId !== undefined))
-      throw Error("연결할 과제·할 일이 변경됐어. 최신 목록에서 다시 선택해줘.");
+      throw Error("연결할 과제·할 일이 변경됐어요. 최신 목록에서 다시 선택해 주세요.");
     const key = JSON.stringify([p.noteId, p.stepId]);
-    if (linked.has(key)) throw Error("이미 계획에 담은 할 일이야. 기존 계획의 날짜를 변경해줘.");
+    if (linked.has(key)) throw Error("이미 계획에 담은 할 일이에요. 기존 계획의 날짜를 변경해 주세요.");
     linked.add(key);
-    if (p.done !== (step ?? note).done) throw Error("연결된 항목과 계획의 완료 상태가 일치하지 않아.");
+    if (p.done !== (step ?? note).done) throw Error("연결된 항목과 계획의 완료 상태가 일치하지 않아요.");
   }
   for (const j of d.journals)
     if (
@@ -318,7 +318,7 @@ export function assertPlanner(value: unknown): asserts value is Planner {
       j.body.length > 15000 ||
       !MOODS.some((m) => m[1] === j.mood)
     )
-      throw Error("일지 형식을 확인해줘.");
+      throw Error("일지 형식을 확인해 주세요.");
   for (const p of d.photos)
     if (
       !p.id ||
@@ -326,7 +326,7 @@ export function assertPlanner(value: unknown): asserts value is Planner {
       typeof p.path !== "string" ||
       d.photos.filter((x) => x.date === p.date).length > 3
     )
-      throw Error("사진은 하루에 3장까지 저장할 수 있어.");
+      throw Error("사진은 하루에 3장까지 저장할 수 있어요.");
 }
 export function layoutTimed(
   items: DayItem[],

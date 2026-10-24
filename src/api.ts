@@ -13,25 +13,25 @@ const validUrl = (() => {
 })();
 export const configError =
   !!url !== !!key
-    ? "Supabase URL과 publishable key를 모두 설정해줘."
+    ? "Supabase URL과 publishable key를 모두 설정해 주세요."
     : url && !validUrl
-      ? "Supabase URL 형식을 확인해줘. https://로 시작하는 프로젝트 URL이 필요해."
+      ? "Supabase URL 형식을 확인해 주세요. https://로 시작하는 프로젝트 URL이 필요해요."
       : key?.startsWith("sb_secret_")
-        ? "서버용 secret key는 사용할 수 없어. publishable key를 넣어줘."
+        ? "서버용 secret key는 사용할 수 없어요. publishable key를 입력해 주세요."
         : null;
 export const supabase =
   url && key && !configError ? createClient(url, key) : null;
 export async function getLoginProviders(signal?: AbortSignal) {
-  if (!supabase || !url || !key) throw Error("로그인 연결 설정을 확인해줘.");
+  if (!supabase || !url || !key) throw Error("로그인 연결 설정을 확인해 주세요.");
   const response = await fetch(`${url.replace(/\/$/, "")}/auth/v1/settings`, {
     headers: { apikey: key },
     signal: signal ?? AbortSignal.timeout(10000),
     cache: "no-store",
   });
-  if (!response.ok) throw Error("로그인 정보를 확인하지 못했어. 잠시 후 다시 시도해줘.");
+  if (!response.ok) throw Error("로그인 정보를 확인하지 못했어요. 잠시 후 다시 시도해 주세요.");
   const settings = await response.json();
   if (!settings.external || typeof settings.external !== "object")
-    throw Error("로그인 정보를 확인하지 못했어. 잠시 후 다시 시도해줘.");
+    throw Error("로그인 정보를 확인하지 못했어요. 잠시 후 다시 시도해 주세요.");
   return { google: settings.external.google === true, email: settings.external.email === true };
 }
 export type Profile = {
@@ -77,7 +77,7 @@ export function saveLocal(data: Planner, revision: number): Stored {
   const now = readLocal();
   if (now.revision !== revision)
     throw Error(
-      "다른 탭에서 기록이 변경됐어. 최신 기록을 불러온 뒤 다시 시도해줘.",
+      "다른 탭에서 기록이 변경됐어요. 최신 기록을 불러온 뒤 다시 시도해 주세요.",
     );
   const next = { data, revision: revision + 1 };
   localStorage.setItem(STORE, JSON.stringify(next));
@@ -110,7 +110,7 @@ export async function rpc<T>(
   args: Record<string, unknown> = {},
 ): Promise<T> {
   if (!supabase)
-    throw Error("친구 기능은 Supabase 연결 후 로그인하면 사용할 수 있어.");
+    throw Error("친구 기능은 Supabase 연결 후 로그인하면 사용할 수 있어요.");
   const { data, error } = await supabase.rpc(name, args);
   if (error) throw error;
   return data as T;
@@ -120,11 +120,11 @@ export function message(e: unknown): string {
     e instanceof Error
       ? e.message
       : (e as { message?: string })?.message ||
-        "저장하지 못했어. 다시 시도해줘.";
+        "저장하지 못했어요. 다시 시도해 주세요.";
   if (msg.includes("CONFLICT"))
-    return "다른 기기에서 변경된 기록이 있어. 최신 기록을 불러온 뒤 다시 저장해줘.";
+    return "다른 기기에서 변경된 기록이 있어요. 최신 기록을 불러온 뒤 다시 저장해 주세요.";
   if (msg.includes("Failed to fetch"))
-    return "서버에 연결하지 못했어. 인터넷 연결을 확인해줘.";
+    return "서버에 연결하지 못했어요. 인터넷 연결을 확인해 주세요.";
   return msg;
 }
 export function downloadJSON(data: Planner) {

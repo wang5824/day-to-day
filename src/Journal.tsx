@@ -73,7 +73,7 @@ export function Journal({
         const current = d.journals.find((j) => j.date === date);
         if ((current?.updatedAt || "") !== base.current)
           throw Error(
-            "다른 기기에서 이 일지가 수정됐어. 아래 ‘최신 글 확인’을 눌러 확인해줘. 현재 작성 중인 내용은 유지돼.",
+            "다른 기기에서 이 일지가 수정됐어요. 아래 ‘최신 글 확인’을 눌러 확인해 주세요. 현재 작성 중인 내용은 유지돼요.",
           );
         return {
           ...d,
@@ -84,7 +84,7 @@ export function Journal({
         };
       });
       setDirty(false);
-      toast(`${dayWord}의 기록을 저장했어.`);
+      toast(`${dayWord}의 기록을 저장했어요.`);
     } catch (e) {
       setError(message(e));
     }
@@ -166,27 +166,27 @@ export function Journal({
             }}
             placeholder={
               isToday
-                ? "오늘 새롭게 배운 건 무엇이었어?\n잘한 일도, 조금 아쉬웠던 일도 편하게 남겨봐.\n내일의 나에게 해주고 싶은 말은?"
+                ? "오늘 새롭게 배운 건 무엇이었나요?\n잘한 일도, 조금 아쉬웠던 일도 편하게 남겨 보세요.\n내일의 나에게 해주고 싶은 말은 무엇인가요?"
                 : date < dateKey()
-                  ? "이날 새롭게 배운 건 무엇이었어?\n기억에 남는 일과 느꼈던 마음을 편하게 남겨봐."
-                  : "이날 남기고 싶은 생각이나 기대를 적어봐."
+                  ? "이날 새롭게 배운 건 무엇이었나요?\n기억에 남는 일과 느꼈던 마음을 편하게 남겨 보세요."
+                  : "이날 남기고 싶은 생각이나 기대를 적어 보세요."
             }
           />
         </label>
         <div className="row between muted small">
           <span>
             {dirty
-              ? "저장하지 않은 변경 사항이 있어."
+              ? "저장하지 않은 변경 사항이 있어요."
               : saved
                 ? `저장됨 · ${new Date(saved.updatedAt).toLocaleString("ko-KR")}`
-                : "첫 번째 기록을 남겨봐."}
+                : "첫 번째 기록을 남겨 보세요."}
           </span>
           <span>{body.length.toLocaleString()} / 15,000</span>
         </div>
         {changedElsewhere && (
           <p className="error">
-            다른 기기의 새 기록이 있어. 현재 초안을 복사해 둔 뒤 최신 글을
-            확인해줘.
+            다른 기기의 새 기록이 있어요. 현재 초안을 복사해 둔 뒤 최신 글을
+            확인해 주세요.
           </p>
         )}
         {error && (
@@ -200,12 +200,12 @@ export function Journal({
             onClick={async () => {
               if (
                 dirty &&
-                !confirm("저장하지 않은 초안 대신 서버의 최신 글을 불러올까?")
+                !confirm("저장하지 않은 초안 대신 서버의 최신 글을 불러올까요?")
               )
                 return;
               const latest = await refresh();
               if (!latest) {
-                setError("최신 글을 불러오지 못했어. 현재 초안을 유지했어.");
+                setError("최신 글을 불러오지 못했어요. 현재 초안을 유지했어요.");
                 return;
               }
               const fresh = latest.data.journals.find((j) => j.date === date);
@@ -251,7 +251,7 @@ export function Journal({
               </button>
             ))
         ) : (
-          <p className="hint">첫 번째 기록을 기다리고 있어.</p>
+          <p className="hint">첫 번째 기록을 기다리고 있어요.</p>
         )}
       </section>
     </>

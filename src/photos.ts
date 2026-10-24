@@ -27,9 +27,9 @@ async function localPhoto<T>(
 }
 export async function compressImage(file: File): Promise<Blob> {
   if (!["image/jpeg", "image/png", "image/webp"].includes(file.type))
-    throw Error("JPG, PNG, WebP 사진을 선택해줘.");
+    throw Error("JPG, PNG, WebP 사진을 선택해 주세요.");
   if (file.size > 20 * 1024 * 1024)
-    throw Error("원본 사진은 20MB 이하로 선택해줘.");
+    throw Error("원본 사진은 20MB 이하로 선택해 주세요.");
   const bitmap = await createImageBitmap(file);
   const ratio = Math.min(1, 1600 / Math.max(bitmap.width, bitmap.height));
   const canvas = document.createElement("canvas");
@@ -44,7 +44,7 @@ export async function compressImage(file: File): Promise<Blob> {
     canvas.toBlob(r, "image/jpeg", 0.82),
   );
   if (!blob || blob.size > 3 * 1024 * 1024)
-    throw Error("사진을 압축하지 못했어. 더 작은 사진을 선택해줘.");
+    throw Error("사진을 압축하지 못했어요. 더 작은 사진을 선택해 주세요.");
   return blob;
 }
 export async function putPhoto(blob: Blob, path: string) {
@@ -64,7 +64,7 @@ export async function photoURL(path: string): Promise<string> {
     return data.signedUrl;
   }
   const b = await localPhoto<Blob>("readonly", (s) => s.get(path));
-  if (!b) throw Error("이 브라우저에 저장된 사진을 찾지 못했어.");
+  if (!b) throw Error("이 브라우저에 저장된 사진을 찾지 못했어요.");
   return URL.createObjectURL(b);
 }
 export async function removePhoto(path: string) {

@@ -64,8 +64,8 @@ export function FriendDetails({
       {friend.tasks === null ? (
         <div className="empty">
           <Lock />
-          <h3>할 일을 비공개로 설정했어.</h3>
-          <p>친구의 달성 현황만 볼 수 있어.</p>
+          <h3>할 일을 비공개로 설정했어요.</h3>
+          <p>친구의 달성 현황만 볼 수 있어요.</p>
         </div>
       ) : friend.tasks.length ? (
         friend.tasks.map((t) => (
@@ -76,7 +76,7 @@ export function FriendDetails({
           </div>
         ))
       ) : (
-        <p className="empty">이날은 아직 등록한 계획이 없어.</p>
+        <p className="empty">이날은 아직 등록한 계획이 없어요.</p>
       )}
     </Modal>
   );
@@ -122,7 +122,7 @@ export function FriendStrip({
       ) : (
         <button className="empty-friend" onClick={onAll}>
           <Users size={20} />
-          <span>함께 꾸준히 해나갈 친구를 만나봐.</span>
+          <span>함께 꾸준히 해나갈 친구를 만나 보세요.</span>
           <Plus size={16} />
         </button>
       )}
@@ -168,13 +168,13 @@ export function FriendsPage({
       <section className="card empty">
         <Users size={42} />
         <h2>함께라서, 더 꾸준하게.</h2>
-        <p>지금은 이 브라우저에만 저장하는 로컬 모드야.</p>
+        <p>지금은 이 브라우저에만 저장하는 로컬 모드예요.</p>
         <p>
           계정 연결을 설정한 사이트에서는 친구 코드로 연결하고
           <br />
-          계획과 달성률을 함께 확인할 수 있어.
+          계획과 달성률을 함께 확인할 수 있어요.
         </p>
-        <span className="badge">친구 기능은 계정 로그인 후 이용할 수 있어</span>
+        <span className="badge">친구 기능은 계정 로그인 후 이용할 수 있어요</span>
       </section>
     );
   return (
@@ -196,8 +196,8 @@ export function FriendsPage({
           onClick={() =>
             navigator.clipboard
               .writeText(profile.friend_code)
-              .then(() => toast("친구 코드를 복사했어."))
-              .catch(() => toast("코드를 직접 선택해서 복사해줘."))
+              .then(() => toast("친구 코드를 복사했어요."))
+              .catch(() => toast("코드를 직접 선택해서 복사해 주세요."))
           }
         >
           <Copy size={14} />
@@ -205,14 +205,14 @@ export function FriendsPage({
         </button>
       </div>
       <p className="hint">
-        친구도 이 사이트에 로그인한 뒤 코드를 교환해줘. 수락하면 선택한 날의
-        계획 개수·달성률·완료한 계획 시간이 서로 보여. 일지와 메모는 계속
-        나만 볼 수 있어.
+        친구와 같은 사이트에 로그인한 뒤 코드를 교환해 주세요. 수락하면 선택한 날의
+        계획 개수·달성률·완료한 계획 시간이 서로 보여요. 일지와 메모는 계속
+        나만 볼 수 있어요.
       </p>
       <label className="switch-row share-row">
         <span>
           <strong>친구에게 할 일 공개</strong>
-          <small>수락한 친구에게 할 일 제목·시간·완료 상태를 공유해.</small>
+          <small>수락한 친구에게 할 일 제목·시간·완료 상태를 공유해요.</small>
         </span>
         <input
           type="checkbox"
@@ -227,7 +227,7 @@ export function FriendsPage({
                 p_share: share,
               });
               setProfile({ ...profile, share_tasks: share });
-            }, "공개 설정을 변경했어.");
+            }, "공개 설정을 변경했어요.");
           }}
         />
       </label>
@@ -239,7 +239,7 @@ export function FriendsPage({
               <div>
                 <strong>{r.display_name}</strong>
                 <small>
-                  {r.incoming ? "친구 요청을 보냈어." : "수락을 기다리고 있어."}
+                  {r.incoming ? "친구 요청을 보냈어요." : "수락을 기다리고 있어요."}
                 </small>
               </div>
               <div className="row">
@@ -254,7 +254,7 @@ export function FriendsPage({
                             p_id: r.id,
                             p_accept: true,
                           }),
-                        "친구와 연결됐어.",
+                        "친구와 연결됐어요.",
                       )
                     }
                   >
@@ -271,7 +271,7 @@ export function FriendsPage({
                           p_id: r.id,
                           p_accept: false,
                         }),
-                      "요청을 정리했어.",
+                      "요청을 정리했어요.",
                     )
                   }
                 >
@@ -317,10 +317,10 @@ export function FriendsPage({
                   className="text-button muted tiny"
                   disabled={busy}
                   onClick={() => {
-                    if (confirm(`${f.display_name}님과 친구 연결을 해제할까?`))
+                    if (confirm(`${f.display_name}님과 친구 연결을 해제할까요?`))
                       void act(
                         () => rpc("remove_planner_friend", { p_friend: f.id }),
-                        "친구 연결을 해제했어.",
+                        "친구 연결을 해제했어요.",
                       );
                   }}
                 >
@@ -357,15 +357,15 @@ export function FriendsPage({
                         p_friend: f.id,
                         p_day: date,
                       }),
-                    "응원을 보냈어!",
+                    "응원을 보냈어요!",
                   )
                 }
               >
-                👏 {f.cheered ? "응원했어!" : "응원하기"}
+                👏 {f.cheered ? "응원했어요!" : "응원하기"}
               </button>
               {f.cheers_received > 0 && (
                 <p className="tiny encouragement">
-                  👏 이 친구가 나에게 응원을 보냈어!
+                  👏 이 친구가 나에게 응원을 보냈어요!
                 </p>
               )}
             </article>
@@ -376,7 +376,7 @@ export function FriendsPage({
         <div className="empty">
           <Users size={32} />
           <h3>함께 쌓아가는 하루.</h3>
-          <p>친구 코드를 교환하고 첫 스터디 메이트를 연결해봐.</p>
+          <p>친구 코드를 교환하고 첫 스터디 메이트를 연결해 보세요.</p>
         </div>
       )}
       <p className="friends-footer">
@@ -389,8 +389,8 @@ export function FriendsPage({
           busy={busy}
         >
           <p className="hint">
-            친구에게 받은 코드를 입력해줘. 친구가 수락하면 서로의 달성 현황을 볼
-            수 있어.
+            친구에게 받은 코드를 입력해 주세요. 친구가 수락하면 서로의 달성 현황을 볼
+            수 있어요.
           </p>
           <form
             onSubmit={async (e) => {
@@ -402,7 +402,7 @@ export function FriendsPage({
                 await refresh();
                 setConnect(false);
                 setCode("");
-                toast("친구 요청을 보냈어.");
+                toast("친구 요청을 보냈어요.");
               } catch (e) {
                 setRequestError(message(e));
               } finally {
@@ -423,7 +423,7 @@ export function FriendsPage({
               />
             </label>
             <p className="hint">
-              친구도 같은 사이트에서 로그인해야 연결할 수 있어.
+              친구도 같은 사이트에서 로그인해야 연결할 수 있어요.
             </p>
             {requestError && (
               <p className="error" role="alert">

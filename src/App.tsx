@@ -63,7 +63,7 @@ const NAV = [
 const TITLES: Record<Page, string> = {
   today: "오늘도 나만의 속도로.",
   calendar: "나의 하루가 모이는 곳.",
-  timeline: "하루에 집중을 더해봐.",
+  timeline: "하루에 집중을 더해 보세요.",
   notes: "해야 할 일을 담아두고, 하루씩 해나가기.",
   journal: "오늘을 기록하고, 내일로.",
   friends: "함께라서, 더 꾸준하게.",
@@ -111,7 +111,7 @@ export default function App() {
       page === "journal" &&
       p !== page &&
       journalDirty &&
-      !confirm("저장하지 않은 일지 초안이 있어. 이동할까?")
+      !confirm("저장하지 않은 일지 초안이 있어요. 이동할까요?")
     )
       return;
     setPage(p);
@@ -122,7 +122,7 @@ export default function App() {
       page === "journal" &&
       d !== date &&
       journalDirty &&
-      !confirm("저장하지 않은 일지 초안이 있어. 날짜를 바꿀까?")
+      !confirm("저장하지 않은 일지 초안이 있어요. 날짜를 바꿀까요?")
     )
       return;
     setDate(d);
@@ -160,7 +160,7 @@ export default function App() {
     return (
       <div className="login-screen">
         <div className="card">
-          <h1>연결 설정을 확인해줘.</h1>
+          <h1>연결 설정을 확인해 주세요.</h1>
           <p>{configError}</p>
         </div>
       </div>
@@ -177,13 +177,13 @@ export default function App() {
     return (
       <div className="login-screen">
         <div className="card">
-          <h2>기록을 불러오지 못했어.</h2>
+          <h2>기록을 불러오지 못했어요.</h2>
           <p className="error">{error}</p>
           <button className="primary" onClick={() => window.location.reload()}>
             다시 연결하기
           </button>
           <p className="hint">
-            처음 배포했다면 README의 데이터베이스 설정을 확인해줘.
+            처음 배포했다면 README의 데이터베이스 설정을 확인해 주세요.
           </p>
         </div>
       </div>
@@ -303,12 +303,12 @@ export default function App() {
             <div>
               <div className="eyebrow">A LITTLE PROGRESS, EVERY DAY</div>
               <h1>{!isToday && page === "today" ? "선택한 하루, 나만의 속도로."
-                : !isToday && page === "journal" ? "선택한 하루를 기록해봐." : TITLES[page]}</h1>
+                : !isToday && page === "journal" ? "선택한 하루를 기록해 보세요." : TITLES[page]}</h1>
               <p>
                 {page === "notes"
-                  ? "마감일을 적어두고, 할 일을 하루 계획에 담아봐."
+                  ? "마감일을 적어두고, 할 일을 하루 계획에 담아 보세요."
                   : page === "journal"
-                    ? (isToday ? "배운 것, 느낀 것, 오래 기억하고 싶은 오늘." : `${dateLabel(date)} · 기억하고 싶은 이야기를 남겨봐.`)
+                    ? (isToday ? "배운 것, 느낀 것, 오래 기억하고 싶은 오늘." : `${dateLabel(date)} · 기억하고 싶은 이야기를 남겨 보세요.`)
                     : page === "friends"
                       ? "친구의 열심을 응원하고, 함께 성장해요."
                       : "계획부터 실천까지, 차곡차곡 쌓이는 나의 기록."}
@@ -326,8 +326,8 @@ export default function App() {
             <div className="local-banner">
               <Leaf size={15} />
               <span>
-                로컬 모드 · 기록은 이 브라우저에 저장돼. 계정 동기화와 친구
-                연결은 서버 연결 후 이용할 수 있어.
+                로컬 모드 · 기록은 이 브라우저에 저장돼요. 계정 동기화와 친구
+                연결은 서버 연결 후 이용할 수 있어요.
               </span>
             </div>
           )}
@@ -525,7 +525,7 @@ export default function App() {
                       onReorder={(ids) => commit((d) => setDayItemOrder(d, date, ids))}
                     />
                     {!current.length && (
-                      <p className="empty-text">{isToday ? "오늘은 어떤 하루를 만들까?" : "선택한 날에 등록된 계획이 없어."}</p>
+                      <p className="empty-text">{isToday ? "오늘은 어떤 하루를 만들까요?" : "선택한 날에 등록된 계획이 없어요."}</p>
                     )}
                   </div>
                   <button className="outline dashed full" onClick={() => add()}>
@@ -553,7 +553,7 @@ export default function App() {
                     {journal
                       ? journal.body.slice(0, 90) ||
                         `${dayWord}의 기분: ${journal.mood}`
-                      : isToday ? "하루를 마무리하며, 나에게 한 줄." : "선택한 날의 이야기를 남겨봐."}
+                      : isToday ? "하루를 마무리하며, 나에게 한 줄." : "선택한 날의 이야기를 남겨 보세요."}
                   </p>
                   <button
                     className="text-button"
@@ -571,10 +571,10 @@ export default function App() {
               />
               <p className="side-note">
                 {supabase
-                  ? "계획과 일지는 계정에 저장돼."
-                  : "계획과 일지는 이 브라우저에 저장돼."}
+                  ? "계획과 일지는 계정에 저장돼요."
+                  : "계획과 일지는 이 브라우저에 저장돼요."}
                 <br />
-                일지의 내용은 나만 볼 수 있어.
+                일지의 내용은 나만 볼 수 있어요.
               </p>
               <div className="made-by">day to day · 나의 속도로, 꾸준히</div>
             </aside>
@@ -601,7 +601,7 @@ export default function App() {
                   }
                 : savePlan(d, item as Plan),
             );
-            toast("계획을 저장했어.");
+            toast("계획을 저장했어요.");
           }}
           onDelete={
             planSeed.routine || planSeed.id
@@ -625,7 +625,7 @@ export default function App() {
                           plans: d.plans.filter((p) => p.id !== planSeed.id),
                         },
                   );
-                  toast("삭제했어.");
+                  toast("삭제했어요.");
                 }
               : undefined
           }
@@ -690,7 +690,7 @@ export default function App() {
                 else localStorage.setItem("day-to-day-name", name.trim());
                 setProfile({ ...profile, display_name: name.trim() });
                 setAccount(false);
-                toast("이름을 저장했어.");
+                toast("이름을 저장했어요.");
               } catch (e) {
                 toast(message(e));
               }
@@ -709,8 +709,8 @@ export default function App() {
             </label>
             <p className="hint">
               {supabase
-                ? `다른 기기에서도 같은 계정으로 로그인해줘. 친구 코드는 ${profile.friend_code}야.`
-                : "로컬 기록은 브라우저 데이터를 삭제하면 사라질 수 있어. 여러 기기에서 이용하려면 계정 연결 설정이 필요해."}
+                ? `다른 기기에서도 같은 계정으로 로그인해 주세요. 친구 코드는 ${profile.friend_code}입니다.`
+                : "로컬 기록은 브라우저 데이터를 삭제하면 사라질 수 있어요. 여러 기기에서 이용하려면 계정 연결 설정이 필요해요."}
             </p>
             <div className="modal-actions">
               {supabase && (
@@ -720,7 +720,7 @@ export default function App() {
                   onClick={async () => {
                     if (
                       journalDirty &&
-                      !confirm("저장하지 않은 일지가 있어. 로그아웃할까?")
+                      !confirm("저장하지 않은 일지가 있어요. 로그아웃할까요?")
                     )
                       return;
                     const { error } = await supabase!.auth.signOut();

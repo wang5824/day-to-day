@@ -95,9 +95,9 @@ export function SortablePlans({ items, data, busy, variant, onEdit, onToggle, on
     setError("");
     try {
       await onReorder(ids);
-      setNotice("순서를 저장했어.");
+      setNotice("순서를 저장했어요.");
     } catch (cause) {
-      setError((cause as Error).message || "순서를 저장하지 못했어. 다시 시도해줘.");
+      setError((cause as Error).message || "순서를 저장하지 못했어요. 다시 시도해 주세요.");
     } finally {
       setSaving(false);
     }
@@ -130,11 +130,11 @@ export function SortablePlans({ items, data, busy, variant, onEdit, onToggle, on
               </button>
             )}
           </div>
-          {editing && <p>완료한 계획도 함께 표시돼. 손잡이를 끌거나 화살표로 옮겨줘.</p>}
+          {editing && <p>완료한 계획도 함께 표시돼요. 손잡이를 끌거나 화살표로 옮겨 주세요.</p>}
         </div>
       )}
       {collapsed && items.length > 0 && !visibleItems.length && (
-        <p className="empty-text" role="status">계획을 모두 완료했어!</p>
+        <p className="empty-text" role="status">계획을 모두 완료했어요!</p>
       )}
       <ul id={listId} ref={list} className={`sortable-list ${variant === "agenda" ? "agenda-items" : ""}`}>
         {visibleItems.map((item, index) => {
