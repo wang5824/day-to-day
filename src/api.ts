@@ -1,5 +1,7 @@
 import { createClient } from "@supabase/supabase-js";
 import { assertPlanner, emptyPlanner, type Planner } from "./domain";
+import { loadPlannerState, type Stored } from "./cloudPlanner";
+export type { Stored } from "./cloudPlanner";
 const url = import.meta.env.VITE_SUPABASE_URL as string | undefined;
 const key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY as string | undefined;
 const validUrl = (() => {
@@ -38,7 +40,6 @@ export type Profile = {
   friend_code: string;
   share_tasks: boolean;
 };
-export type Stored = { data: Planner; revision: number };
 export type FriendSummary = {
   id: string;
   display_name: string;
@@ -82,15 +83,8 @@ export function saveLocal(data: Planner, revision: number): Stored {
   localStorage.setItem(STORE, JSON.stringify(next));
   return next;
 }
-export async function loadCloud(): Promise<Stored> {
-  const { data, error } = await supabase!
-    .from("planner_states")
-    .select("data,revision")
-    .maybeSingle();
-  if (error) throw error;
-  if (!data) return { data: emptyPlanner(), revision: 0 };
-  assertPlanner(data.data);
-  return data as Stored;
+export async function loadCloud(previous?: Stored): Promise<Stored> {
+  return loadPlannerState(supabase!, previous);
 }
 export async function saveCloud(
   data: Planner,

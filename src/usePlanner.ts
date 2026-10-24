@@ -28,6 +28,7 @@ export function usePlanner() {
     [error, setError] = useState("");
   const ref = useRef(stored),
     lock = useRef(false),
+    storedOwner = useRef<string | null | undefined>(undefined),
     owner = useRef<string | null>(null);
   ref.current = stored;
   owner.current = user?.id || null;
@@ -49,11 +50,15 @@ export function usePlanner() {
     const id = owner.current;
     try {
       const [next, p] = await Promise.all([
-        supabase ? loadCloud() : Promise.resolve().then(readLocal),
+        supabase
+          ? loadCloud(storedOwner.current === id ? ref.current : undefined)
+          : Promise.resolve().then(readLocal),
         supabase ? getProfile() : Promise.resolve(null),
       ]);
       if (id !== owner.current || lock.current) return;
-      if (next.revision < ref.current.revision) return ref.current;
+      if (storedOwner.current === id && next.revision < ref.current.revision)
+        return ref.current;
+      storedOwner.current = id;
       ref.current = next;
       setStored(next);
       if (p) setProfile(p);
@@ -69,6 +74,7 @@ export function usePlanner() {
     setLoading(true);
     setProfile(null);
     setError("");
+    storedOwner.current = undefined;
     if (!authReady) return;
     if (supabase && !user) {
       setLoading(false);
@@ -88,6 +94,9 @@ export function usePlanner() {
     ])
       .then(([s, p]) => {
         if (active && owner.current === id) {
+          if (storedOwner.current === id && s.revision < ref.current.revision) return;
+          storedOwner.current = id;
+          ref.current = s;
           setStored(s);
           setProfile(p);
         }
