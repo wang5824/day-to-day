@@ -166,12 +166,51 @@ export function PlanForm({
     [weekdays, setWeekdays] = useState(r?.weekdays || [0, 1, 2, 3, 4, 5, 6]),
     [error, setError] = useState("");
   const [pickerOpen, setPickerOpen] = useState(false);
+  const [confirmingDelete, setConfirmingDelete] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const deletePending = useRef(false);
+  const restoreDeleteFocus = useRef(false);
+  const deleteButtonRef = useRef<HTMLButtonElement>(null);
+  const cancelDeleteRef = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (confirmingDelete && !deleting) cancelDeleteRef.current?.focus();
+    if (!confirmingDelete && restoreDeleteFocus.current) {
+      deleteButtonRef.current?.focus();
+      restoreDeleteFocus.current = false;
+    }
+  }, [confirmingDelete, deleting]);
+  function cancelDelete() {
+    if (busy || deletePending.current) return;
+    restoreDeleteFocus.current = true;
+    setConfirmingDelete(false);
+    setError("");
+  }
+  async function deletePlan() {
+    if (!onDelete || busy || deletePending.current) return;
+    deletePending.current = true;
+    setDeleting(true);
+    setError("");
+    try {
+      await onDelete();
+      onClose();
+    } catch (e) {
+      setError(
+        e instanceof Error && e.message
+          ? e.message
+          : "삭제하지 못했어요. 잠시 후 다시 시도해 주세요.",
+      );
+    } finally {
+      deletePending.current = false;
+      setDeleting(false);
+    }
+  }
   const [link, setLink] = useState({ noteId: seed.noteId, stepId: seed.stepId });
   const linkedNote = data.notes.find((n) => n.id === link.noteId);
   const availableNotes = data.notes.filter((n) => !n.done).slice().sort((a, b) =>
     (a.deadline || "9999").localeCompare(b.deadline || "9999"));
   async function submit(e: FormEvent) {
     e.preventDefault();
+    if (busy || confirmingDelete || deletePending.current) return;
     setError("");
     if (
       !title.trim() ||
@@ -228,9 +267,15 @@ export function PlanForm({
       }
       eyebrow={recurring ? "LITTLE HABITS, EVERY DAY" : "MAKE A LITTLE PLAN"}
       onClose={onClose}
-      busy={busy}
+      busy={busy || deleting}
     >
-      <form onSubmit={submit}>
+      <form onSubmit={submit} onKeyDown={(e) => {
+        if (e.key === "Escape" && confirmingDelete) {
+          e.preventDefault();
+          e.stopPropagation();
+          cancelDelete();
+        }
+      }}>
         {!recurring && !editing && (
           <section className="task-picker">
             <button type="button" className="outline full" aria-expanded={pickerOpen}
@@ -384,6 +429,27 @@ export function PlanForm({
             : "저장하면 플랜·캘린더·할 일에 함께 반영돼요."}
           {r && " 루틴 수정은 이 루틴의 모든 날짜에 적용돼요."}
         </p>
+        {confirmingDelete && (
+          <section className="delete-confirmation" aria-labelledby="delete-plan-title" aria-busy={deleting}>
+            <strong id="delete-plan-title">
+              {recurring ? "이 루틴을 삭제할까요?" : "이 일정을 삭제할까요?"}
+            </strong>
+            <p>
+              {recurring
+                ? "이 루틴과 날짜별 완료 기록이 함께 삭제돼요. 삭제 후에는 되돌릴 수 없어요."
+                : "삭제한 일정은 되돌릴 수 없어요."}
+            </p>
+            <div className="delete-confirmation-actions">
+              <button ref={cancelDeleteRef} type="button" className="outline" disabled={busy || deleting} onClick={cancelDelete}>
+                취소
+              </button>
+              <button type="button" className="danger" disabled={busy || deleting} onClick={() => void deletePlan()}>
+                <Trash2 size={16} />
+                {deleting ? "삭제 중…" : "삭제"}
+              </button>
+            </div>
+          </section>
+        )}
         {error && (
           <p className="error" role="alert">
             {error}
@@ -393,27 +459,21 @@ export function PlanForm({
           {onDelete && (
             <button
               type="button"
+              ref={deleteButtonRef}
               className="danger"
-              disabled={busy}
+              disabled={busy || deleting || confirmingDelete}
+              aria-expanded={confirmingDelete}
               onClick={() => {
-                if (
-                  window.confirm(
-                    recurring
-                      ? "이 루틴과 날짜별 완료 기록을 삭제할까요?"
-                      : "이 계획을 삭제할까요?",
-                  )
-                )
-                  void onDelete()
-                    .then(onClose)
-                    .catch((e) => setError(e.message));
+                setError("");
+                setConfirmingDelete(true);
               }}
             >
               <Trash2 size={16} />
               삭제
             </button>
           )}
-          <button className="primary" disabled={busy}>
-            {busy
+          <button className="primary" disabled={busy || deleting || confirmingDelete}>
+            {busy && !deleting
               ? "저장 중…"
               : editing
                 ? "변경 저장"
