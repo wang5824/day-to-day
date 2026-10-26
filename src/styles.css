@@ -1643,6 +1643,9 @@ small,
 .journal-card .eyebrow {
   margin-bottom: 9px;
 }
+.journal-heading {
+  scroll-margin-top: 16px;
+}
 .journal-card h2 {
   font-size: 21px;
   margin: 0;
@@ -1732,6 +1735,7 @@ small,
 }
 .journal-actions {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
@@ -1739,6 +1743,7 @@ small,
 }
 .journal-actions .primary {
   font-size: 12px;
+  margin-left: auto;
 }
 .journal-actions .text-button {
   font-size: 10px;

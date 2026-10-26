@@ -1,10 +1,11 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import {
   Lock,
   Save,
   ChevronLeft,
   ChevronRight,
   RefreshCw,
+  Trash2,
 } from "lucide-react";
 import {
   MOODS,
@@ -16,6 +17,7 @@ import {
   stats,
 } from "./domain";
 import { message, type Stored } from "./api";
+import { Modal } from "./Forms";
 type Props = {
   data: Planner;
   date: string;
@@ -44,6 +46,58 @@ export function Journal({
     [mood, setMood] = useState(saved?.mood || "보통"),
     [dirty, setDirty] = useState(false),
     [error, setError] = useState("");
+  const [deleteVersion, setDeleteVersion] = useState<string | null>(null);
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState("");
+  const deletePending = useRef(false);
+  const cancelDeleteRef = useRef<HTMLButtonElement>(null);
+  const headingRef = useRef<HTMLDivElement>(null);
+  const storyRef = useRef<HTMLTextAreaElement>(null);
+  const deleteDescriptionId = useId();
+  function focusEditor() {
+    headingRef.current?.scrollIntoView({ block: "start", behavior: "instant" });
+    storyRef.current?.focus({ preventScroll: true });
+  }
+  useLayoutEffect(() => {
+    focusEditor();
+  }, [date]);
+  function selectJournalDate(nextDate: string) {
+    if (busy || deletePending.current) return;
+    if (nextDate === date) focusEditor();
+    else setDate(nextDate);
+  }
+  function cancelDelete() {
+    if (busy || deletePending.current) return;
+    setDeleteVersion(null);
+    setDeleteError("");
+  }
+  async function deleteJournal() {
+    if (deleteVersion === null || busy || deletePending.current) return;
+    deletePending.current = true;
+    setDeleting(true);
+    setDeleteError("");
+    try {
+      await commit((d) => {
+        const current = d.journals.find((j) => j.date === date);
+        if ((current?.updatedAt || "") !== deleteVersion)
+          throw Error("이 일지가 다른 기기에서 변경됐어요. 취소 후 ‘최신 글 확인’으로 확인한 뒤 다시 삭제해 주세요.");
+        return { ...d, journals: d.journals.filter((j) => j.date !== date) };
+      });
+      base.current = "";
+      setBody("");
+      setMood("보통");
+      setDirty(false);
+      onDirty(false);
+      setError("");
+      setDeleteVersion(null);
+      toast(`${dateLabel(date)} 일지를 삭제했어요.`);
+    } catch (e) {
+      setDeleteError(message(e));
+    } finally {
+      deletePending.current = false;
+      setDeleting(false);
+    }
+  }
   const count = stats(itemsFor(data, date));
   useEffect(() => {
     onDirty(dirty);
@@ -55,7 +109,7 @@ export function Journal({
       setMood(saved?.mood || "보통");
       base.current = saved?.updatedAt || "";
     }
-  }, [saved?.updatedAt, dirty]);
+  }, [saved?.updatedAt, saved?.body, saved?.mood, dirty]);
   useEffect(() => {
     const handle = (e: BeforeUnloadEvent) => {
       if (dirty) {
@@ -67,6 +121,7 @@ export function Journal({
     return () => window.removeEventListener("beforeunload", handle);
   }, [dirty]);
   async function save() {
+    if (busy || deletePending.current) return;
     setError("");
     try {
       await commit((d) => {
@@ -94,7 +149,7 @@ export function Journal({
     <>
       <section className="card journal-card">
         <div className="row between">
-          <div>
+          <div ref={headingRef} className="journal-heading">
             <div className="eyebrow">A PAGE FOR YOUR DAY</div>
             <h2>{dateLabel(date)}</h2>
           </div>
@@ -108,17 +163,19 @@ export function Journal({
             <button
               className="icon"
               aria-label="이전 날 일지"
-              onClick={() => setDate(shiftDay(date, -1))}
+              disabled={busy || deleting}
+              onClick={() => selectJournalDate(shiftDay(date, -1))}
             >
               <ChevronLeft size={17} />
             </button>
-            <button className="outline" onClick={() => setDate(dateKey())}>
+            <button className="outline" disabled={busy || deleting} onClick={() => selectJournalDate(dateKey())}>
               오늘
             </button>
             <button
               className="icon"
               aria-label="다음 날 일지"
-              onClick={() => setDate(shiftDay(date, 1))}
+              disabled={busy || deleting}
+              onClick={() => selectJournalDate(shiftDay(date, 1))}
             >
               <ChevronRight size={17} />
             </button>
@@ -129,8 +186,9 @@ export function Journal({
               type="date"
               value={date}
               required
+              disabled={busy || deleting}
               onInput={(e) => {
-                if (e.currentTarget.value) setDate(e.currentTarget.value);
+                if (e.currentTarget.value) selectJournalDate(e.currentTarget.value);
               }}
             />
           </label>
@@ -145,6 +203,7 @@ export function Journal({
               key={name}
               className={mood === name ? "selected" : ""}
               aria-pressed={mood === name}
+              disabled={busy || deleting}
               onClick={() => {
                 setMood(name);
                 setDirty(true);
@@ -158,6 +217,8 @@ export function Journal({
         <label className="story-label">
           {dayWord}의 이야기
           <textarea
+            ref={storyRef}
+            disabled={busy || deleting}
             maxLength={15000}
             value={body}
             onChange={(e) => {
@@ -195,8 +256,23 @@ export function Journal({
           </p>
         )}
         <div className="journal-actions">
+          {saved && (
+            <button
+              className="danger"
+              disabled={busy || deleting}
+              aria-haspopup="dialog"
+              onClick={() => {
+                setDeleteError("");
+                setDeleteVersion(base.current);
+              }}
+            >
+              <Trash2 size={16} />
+              일지 삭제
+            </button>
+          )}
           <button
             className="text-button"
+            disabled={busy || deleting}
             onClick={async () => {
               if (
                 dirty &&
@@ -222,10 +298,10 @@ export function Journal({
           <button
             className="primary"
             onClick={() => void save()}
-            disabled={busy}
+            disabled={busy || deleting}
           >
             <Save size={16} />
-            {busy ? "저장 중…" : "기록 저장"}
+            {busy && !deleting ? "저장 중…" : "기록 저장"}
           </button>
         </div>
       </section>
@@ -241,7 +317,8 @@ export function Journal({
             .map((j) => (
               <button
                 key={j.date}
-                onClick={() => setDate(j.date)}
+                disabled={busy || deleting}
+                onClick={() => selectJournalDate(j.date)}
                 className={j.date === date ? "active" : ""}
               >
                 <span>{dateLabel(j.date)}</span>
@@ -254,6 +331,33 @@ export function Journal({
           <p className="hint">첫 번째 기록을 기다리고 있어요.</p>
         )}
       </section>
+      {deleteVersion !== null && (
+        <Modal
+          title="이 일지를 삭제할까요?"
+          className="delete-confirmation-modal"
+          role="alertdialog"
+          describedBy={deleteDescriptionId}
+          initialFocusRef={cancelDeleteRef}
+          onClose={cancelDelete}
+          busy={busy || deleting}
+        >
+          <p className="hint" id={deleteDescriptionId}>
+            {dateLabel(date)}의 글과 기분 기록이 삭제돼요.
+            {dirty && " 저장하지 않은 수정 내용도 함께 지워져요."}
+            {" 삭제 후에는 되돌릴 수 없어요."}
+          </p>
+          {deleteError && <p className="error" role="alert">{deleteError}</p>}
+          <div className="delete-confirmation-actions">
+            <button ref={cancelDeleteRef} className="outline" disabled={busy || deleting} onClick={cancelDelete}>
+              취소
+            </button>
+            <button className="danger" disabled={busy || deleting} onClick={() => void deleteJournal()}>
+              <Trash2 size={16} />
+              {deleting ? "삭제 중…" : "삭제"}
+            </button>
+          </div>
+        </Modal>
+      )}
     </>
   );
 }
