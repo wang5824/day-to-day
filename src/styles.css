@@ -2175,6 +2175,53 @@ small,
 .modal-actions > .outline {
   font-size: 12px;
 }
+.plan-form-modal .form-row > label {
+  min-width: 0;
+}
+@media (min-width: 761px) and (max-height: 820px) {
+  .plan-form-modal {
+    max-height: calc(100dvh - 32px);
+  }
+  .plan-form-modal .modal-content {
+    padding: 20px 26px;
+  }
+  .plan-form-modal .eyebrow {
+    margin: 0 0 6px;
+  }
+  .plan-form-modal h2 {
+    margin-bottom: 16px;
+  }
+  .plan-form-modal form {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px 16px;
+  }
+  .plan-form-modal form > * {
+    grid-column: 1 / -1;
+    min-width: 0;
+  }
+  .plan-form-modal form > .plan-category-field,
+  .plan-form-modal form > .plan-date-field {
+    grid-column: auto;
+  }
+  .plan-form-modal form > label,
+  .plan-form-modal .task-picker,
+  .plan-form-modal .task-link-info,
+  .plan-form-modal .hint,
+  .plan-form-modal .modal-actions {
+    margin: 0;
+  }
+  .plan-form-modal form > label > input,
+  .plan-form-modal form > label > select {
+    margin-top: 6px;
+  }
+  .plan-form-modal .switch-row {
+    padding: 6px 0;
+  }
+  .plan-form-modal .modal-actions {
+    padding-top: 14px;
+  }
+}
 .modal fieldset {
   border: 0;
   margin: 22px 0;

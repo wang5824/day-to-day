@@ -284,6 +284,7 @@ export function PlanForm({
             : "새로운 계획"
       }
       eyebrow={recurring ? "LITTLE HABITS, EVERY DAY" : "MAKE A LITTLE PLAN"}
+      className={recurring ? "routine-form-modal" : "plan-form-modal"}
       onClose={onClose}
       busy={busy || deleting || confirmingDelete}
     >
@@ -334,7 +335,7 @@ export function PlanForm({
             placeholder="예: 전자회로 3장 연습문제 풀기"
           />
         </label>
-        <label>
+        <label className="plan-category-field">
           카테고리
           <select
             value={categoryId}
@@ -364,7 +365,7 @@ export function PlanForm({
             </select>
           </label>
         )}
-        <label>
+        <label className="plan-date-field">
           {recurring ? "반복 시작일" : "날짜"}
           <input
             type="date"
