@@ -1,9 +1,11 @@
 import {
   useEffect,
+  useId,
   useRef,
   useState,
   type ReactNode,
   type FormEvent,
+  type RefObject,
 } from "react";
 import { X, Plus, Trash2 } from "lucide-react";
 import {
@@ -28,23 +30,37 @@ export function Modal({
   onClose,
   children,
   busy = false,
+  className = "",
+  role = "dialog",
+  describedBy,
+  initialFocusRef,
 }: {
   title: string;
   eyebrow?: string;
   onClose: () => void;
   children: ReactNode;
   busy?: boolean;
+  className?: string;
+  role?: "dialog" | "alertdialog";
+  describedBy?: string;
+  initialFocusRef?: RefObject<HTMLButtonElement | null>;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
+  const titleId = useId();
   useEffect(() => {
-    ref.current?.showModal();
-    return () => ref.current?.close();
-  }, []);
+    const dialog = ref.current;
+    dialog?.showModal();
+    initialFocusRef?.current?.focus();
+    return () => dialog?.close();
+  }, [initialFocusRef]);
   return (
     <dialog
       ref={ref}
-      className="modal"
-      aria-labelledby="modal-title"
+      className={`modal ${className}`.trim()}
+      role={role}
+      aria-labelledby={titleId}
+      aria-describedby={describedBy}
+      aria-busy={busy}
       onCancel={(e) => {
         e.preventDefault();
         if (!busy) onClose();
@@ -63,7 +79,7 @@ export function Modal({
           <X size={20} />
         </button>
         {eyebrow && <div className="eyebrow">{eyebrow}</div>}
-        <h2 id="modal-title">{title}</h2>
+        <h2 id={titleId}>{title}</h2>
         {children}
       </div>
     </dialog>
@@ -172,6 +188,7 @@ export function PlanForm({
   const restoreDeleteFocus = useRef(false);
   const deleteButtonRef = useRef<HTMLButtonElement>(null);
   const cancelDeleteRef = useRef<HTMLButtonElement>(null);
+  const deleteDescriptionId = useId();
   useEffect(() => {
     if (confirmingDelete && !deleting) cancelDeleteRef.current?.focus();
     if (!confirmingDelete && restoreDeleteFocus.current) {
@@ -255,6 +272,7 @@ export function PlanForm({
     }
   }
   return (
+    <>
     <Modal
       title={
         recurring
@@ -267,15 +285,9 @@ export function PlanForm({
       }
       eyebrow={recurring ? "LITTLE HABITS, EVERY DAY" : "MAKE A LITTLE PLAN"}
       onClose={onClose}
-      busy={busy || deleting}
+      busy={busy || deleting || confirmingDelete}
     >
-      <form onSubmit={submit} onKeyDown={(e) => {
-        if (e.key === "Escape" && confirmingDelete) {
-          e.preventDefault();
-          e.stopPropagation();
-          cancelDelete();
-        }
-      }}>
+      <form onSubmit={submit}>
         {!recurring && !editing && (
           <section className="task-picker">
             <button type="button" className="outline full" aria-expanded={pickerOpen}
@@ -429,28 +441,7 @@ export function PlanForm({
             : "저장하면 플랜·캘린더·할 일에 함께 반영돼요."}
           {r && " 루틴 수정은 이 루틴의 모든 날짜에 적용돼요."}
         </p>
-        {confirmingDelete && (
-          <section className="delete-confirmation" aria-labelledby="delete-plan-title" aria-busy={deleting}>
-            <strong id="delete-plan-title">
-              {recurring ? "이 루틴을 삭제할까요?" : "이 일정을 삭제할까요?"}
-            </strong>
-            <p>
-              {recurring
-                ? "이 루틴과 날짜별 완료 기록이 함께 삭제돼요. 삭제 후에는 되돌릴 수 없어요."
-                : "삭제한 일정은 되돌릴 수 없어요."}
-            </p>
-            <div className="delete-confirmation-actions">
-              <button ref={cancelDeleteRef} type="button" className="outline" disabled={busy || deleting} onClick={cancelDelete}>
-                취소
-              </button>
-              <button type="button" className="danger" disabled={busy || deleting} onClick={() => void deletePlan()}>
-                <Trash2 size={16} />
-                {deleting ? "삭제 중…" : "삭제"}
-              </button>
-            </div>
-          </section>
-        )}
-        {error && (
+        {error && !confirmingDelete && (
           <p className="error" role="alert">
             {error}
           </p>
@@ -462,7 +453,7 @@ export function PlanForm({
               ref={deleteButtonRef}
               className="danger"
               disabled={busy || deleting || confirmingDelete}
-              aria-expanded={confirmingDelete}
+              aria-haspopup="dialog"
               onClick={() => {
                 setError("");
                 setConfirmingDelete(true);
@@ -484,6 +475,34 @@ export function PlanForm({
         </div>
       </form>
     </Modal>
+    {confirmingDelete && (
+      <Modal
+        title={recurring ? "이 루틴을 삭제할까요?" : "이 일정을 삭제할까요?"}
+        className="delete-confirmation-modal"
+        role="alertdialog"
+        describedBy={deleteDescriptionId}
+        initialFocusRef={cancelDeleteRef}
+        onClose={cancelDelete}
+        busy={busy || deleting}
+      >
+        <p className="hint" id={deleteDescriptionId}>
+          {recurring
+            ? "이 루틴과 날짜별 완료 기록이 함께 삭제돼요. 삭제 후에는 되돌릴 수 없어요."
+            : "삭제한 일정은 되돌릴 수 없어요."}
+        </p>
+        {error && <p className="error" role="alert">{error}</p>}
+        <div className="delete-confirmation-actions">
+          <button ref={cancelDeleteRef} type="button" className="outline" disabled={busy || deleting} onClick={cancelDelete}>
+            취소
+          </button>
+          <button type="button" className="danger" disabled={busy || deleting} onClick={() => void deletePlan()}>
+            <Trash2 size={16} />
+            {deleting ? "삭제 중…" : "삭제"}
+          </button>
+        </div>
+      </Modal>
+    )}
+    </>
   );
 }
 export function NoteForm({

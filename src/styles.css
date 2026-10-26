@@ -2147,22 +2147,14 @@ small,
   gap: 10px;
   margin-top: 25px;
 }
-.delete-confirmation {
-  margin-top: 22px;
-  padding: 16px;
-  border: 1px solid #edd3cf;
-  border-radius: 12px;
-  background: #fff7f5;
+.modal.delete-confirmation-modal {
+  width: min(400px, calc(100% - 32px));
 }
-.delete-confirmation > strong {
-  color: #974b42;
-  font-size: 14px;
+.delete-confirmation-modal h2 {
+  padding-right: 24px;
+  font-size: 20px;
 }
-.delete-confirmation > p {
-  margin: 8px 0 16px;
-  color: #80655f;
-  font-size: 12px;
-  line-height: 1.7;
+.delete-confirmation-modal .hint {
   overflow-wrap: anywhere;
 }
 .delete-confirmation-actions {
@@ -2170,6 +2162,7 @@ small,
   justify-content: flex-end;
   flex-wrap: wrap;
   gap: 10px;
+  margin-top: 24px;
 }
 .modal-actions > .danger,
 .modal-actions > .text-button {
