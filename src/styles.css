@@ -2980,7 +2980,10 @@ small,
 /* Tasks share completion with their scheduled plans. */
 .task-row > .grow, .task-step > .grow { min-width: 0; }
 .task-row .note-title, .task-step strong { overflow-wrap: anywhere; }
+.task-overview { display: flex; align-items: flex-start; flex-wrap: wrap; gap: 8px 24px; }
+.task-description { flex: 1 1 220px; min-width: 0; }
 .task-actions { display: flex; flex-wrap: wrap; gap: 4px 16px; }
+.task-actions .text-button { margin-top: 0; }
 .task-plan-button { display: flex; flex-wrap: wrap; text-align: left; }
 .task-actions .text-button, .task-plan-button { min-height: 44px; }
 .task-steps { margin-top: 14px; border-top: 1px solid var(--border); padding-top: 10px; }
@@ -3001,6 +3004,7 @@ small,
 .task-link-info { display: flex; flex-direction: column; gap: 6px; padding: 12px; margin-bottom: 16px; border-radius: 10px; background: #f1f7f3; font-size: 13px; overflow-wrap: anywhere; }
 .task-link-info > small { color: var(--muted); }
 @media (max-width: 760px) {
+  .task-overview { display: block; }
   .task-row { display: block; position: relative; }
   .task-row > .check { position: absolute; top: 22px; left: 0; margin: 0; }
   .task-row > .icon { position: absolute; top: 22px; right: 0; }

@@ -40,16 +40,24 @@ export function TaskBoard({ data, busy, onAdd, onEdit, onSplit, onToggle, onPlan
         title={note.steps ? "나눈 할 일과 연결된 계획을 모두 함께 변경해요" : "연결된 계획도 함께 변경돼요"}
         onClick={() => onToggle(note)}>{note.done && <Check size={13} />}</button>
       <div className="grow">
-        <button className="note-title" onClick={() => onEdit(note)}>{note.title}</button>
-        <div className="deadline task-deadline">
-          {note.deadline && <span>{dateLabel(note.deadline)} 마감</span>}
-          <span className={`deadline-badge ${note.done ? "complete" : !note.deadline ? "undated" :
-            note.deadline < dateKey() ? "overdue" : note.deadline <= shiftDay(dateKey(), 3) ? "soon" : ""}`}>
-            {note.done ? "완료" : deadlineLabel(note.deadline)}
-          </span>
+        <div className="task-overview">
+          <div className="task-description">
+            <button className="note-title" onClick={() => onEdit(note)}>{note.title}</button>
+            <div className="deadline task-deadline">
+              {note.deadline && <span>{dateLabel(note.deadline)} 마감</span>}
+              <span className={`deadline-badge ${note.done ? "complete" : !note.deadline ? "undated" :
+                note.deadline < dateKey() ? "overdue" : note.deadline <= shiftDay(dateKey(), 3) ? "soon" : ""}`}>
+                {note.done ? "완료" : deadlineLabel(note.deadline)}
+              </span>
+            </div>
+            {note.body && <p className="note-body">{note.body}</p>}
+          </div>
+          {!note.steps && <div className="task-actions">
+            {planButton(note)}
+            <button className="text-button" disabled={busy} onClick={() => onSplit(note)}>나눠서 하기</button>
+          </div>}
         </div>
-        {note.body && <p className="note-body">{note.body}</p>}
-        {note.steps ? <details className="task-steps" open>
+        {note.steps && <details className="task-steps" open>
           <summary>{note.steps.filter((s) => s.done).length}/{note.steps.length} 완료 · 나눈 할 일</summary>
           <div className="progress task-progress" role="progressbar" aria-label={`${note.title} 진행률`}
             aria-valuemin={0} aria-valuemax={note.steps.length} aria-valuenow={note.steps.filter((s) => s.done).length}>
@@ -62,10 +70,7 @@ export function TaskBoard({ data, busy, onAdd, onEdit, onSplit, onToggle, onPlan
               onClick={() => onToggle(note, step.id)}>{step.done && <Check size={13} />}</button>
             <div className="grow"><strong className={step.done ? "task-step-done" : ""}>{step.title}</strong>{planButton(note, step.id)}</div>
           </div>)}
-        </details> : <div className="task-actions">
-          {planButton(note)}
-          <button className="text-button" disabled={busy} onClick={() => onSplit(note)}>나눠서 하기</button>
-        </div>}
+        </details>}
       </div>
       <button className="icon" aria-label={`${note.title} 수정`} onClick={() => onEdit(note)}><Pencil size={16} /></button>
     </article>)}
