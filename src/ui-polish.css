@@ -111,7 +111,10 @@ input, textarea, select {
 .current-time-line span { background: #ad6251; border-radius: 6px; }
 .routines-card > .hint, .side-note { color: #65786b; font-size: 12px; }
 .note-body { color: #627568; font-size: 13px; line-height: 1.8; }
-.task-row { border-top-color: #e6ece2; padding-top: 24px; padding-bottom: 24px; }
+.task-row { border-top-color: #e6ece2; padding-top: 16px; padding-bottom: 16px; }
+.task-row:last-child { padding-bottom: 0; }
+.task-description > :last-child { margin-bottom: 0; }
+.task-description .note-body { margin-top: 8px; }
 .task-row .note-title { font-size: 16px; line-height: 1.55; margin-bottom: 8px; }
 .task-deadline { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 9px; color: #637667; font-size: 12px; }
 .deadline-badge { display: inline-flex; align-items: center; border-radius: 20px; padding: 3px 9px; font-size: 11px; font-weight: 600; background: #edf3eb; color: #526b54; }
@@ -156,7 +159,7 @@ input, textarea, select {
   .day-number.today { background: transparent !important; color: #3e796b !important; }
   .day-number.today > span:first-child { background: #3e796b; }
   .day-number:focus-visible { outline-offset: -3px; }
-  .task-row > .check, .task-row > .icon { top: 24px; }
+  .task-row > .check, .task-row > .icon { top: 16px; }
   .task-steps { padding: 12px 12px 2px; }
   .timeline-heading { flex-wrap: wrap; }
   .timeline-heading h2 { font-size: 15px; }
