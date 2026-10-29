@@ -955,12 +955,15 @@ small,
   display: flex;
   gap: 9px;
   margin: 10px 0 17px;
-  align-items: flex-start;
+  align-items: center;
 }
 .todo-item .check {
-  margin-top: 2px;
+  margin-top: 0;
 }
 .todo-title {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
   text-align: left;
   padding: 0;
   min-width: 0;
@@ -2978,7 +2981,9 @@ small,
 }
 
 /* Tasks share completion with their scheduled plans. */
-.task-title-line { display: flex; align-items: flex-start; gap: 8px; min-height: 28px; margin-bottom: 4px; }
+.task-title-line { display: flex; align-items: center; gap: 8px; min-height: 44px; margin-bottom: 4px; }
+.task-row > .check { margin-top: 8px; }
+.task-row > .icon { min-height: 44px; }
 .task-rank { display: inline-flex; flex-shrink: 0; align-items: center; justify-content: center; min-width: 24px; height: 24px; padding: 0 5px; border-radius: 7px; background: #eaf3ed; color: #38654c; font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; }
 .task-order-controls { display: flex; flex-direction: row; justify-content: flex-end; gap: 4px; margin-top: 8px; }
 .task-order-controls > button { min-width: 44px; min-height: 44px; }
