@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { User } from "@supabase/supabase-js";
 import { assertPlanner, emptyPlanner, type Planner } from "./domain";
 import { reconcileDayOrder } from "./planOrder";
-import { reconcileTasks } from "./tasks";
+import { maintainTasks, reconcileTasks } from "./tasks";
 import {
   supabase,
   readLocal,
@@ -127,7 +127,7 @@ export function usePlanner() {
       clearInterval(timer);
     };
   }, [refresh]);
-  async function commit(change: (prev: Planner) => Planner) {
+  const commit = useCallback(async (change: (prev: Planner) => Planner) => {
     if (lock.current) throw Error("앞선 저장이 끝나면 다시 시도해 주세요.");
     lock.current = true;
     setBusy(true);
@@ -150,7 +150,19 @@ export function usePlanner() {
       lock.current = false;
       setBusy(false);
     }
-  }
+  }, []);
+  useEffect(() => {
+    if (loading || storedOwner.current !== owner.current) return;
+    const cleanup = () => {
+      if (lock.current || storedOwner.current !== owner.current ||
+          maintainTasks(ref.current.data) === ref.current.data) return;
+      // Use the normal revision-checked save path so another device's edits are never overwritten.
+      void commit(maintainTasks).catch(() => { /* commit exposes the error and the next refresh retries */ });
+    };
+    cleanup();
+    const timer = setInterval(cleanup, 30000);
+    return () => clearInterval(timer);
+  }, [loading, stored, commit]);
   return {
     user,
     authReady,

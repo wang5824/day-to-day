@@ -2978,6 +2978,15 @@ small,
 }
 
 /* Tasks share completion with their scheduled plans. */
+.task-priority-tools { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+.task-rank { display: inline-flex; align-items: center; justify-content: center; min-width: 28px; height: 28px; padding: 0 6px; border-radius: 8px; background: #eaf3ed; color: #38654c; font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.task-order-controls { display: flex; flex-direction: row; justify-content: flex-end; gap: 4px; margin-top: 8px; }
+.task-order-controls > button { min-width: 44px; min-height: 44px; }
+.task-row[data-drop-target] { box-shadow: inset 0 -3px #73b39f; }
+.completed-tasks { margin-top: 24px; padding-top: 16px; border-top: 1px solid var(--border); }
+.completed-tasks > summary { cursor: pointer; min-height: 44px; font-weight: 600; }
+.completed-tasks > .hint { margin-top: 0; }
+.task-completed-date { margin: 0 0 8px; }
 .task-row > .grow, .task-step > .grow { min-width: 0; }
 .task-row .note-title, .task-step strong { overflow-wrap: anywhere; }
 .task-overview { display: flex; align-items: flex-start; flex-wrap: wrap; gap: 8px 24px; }
@@ -3011,5 +3020,6 @@ small,
   .task-row .note-title { margin-left: 56px; margin-right: 44px; min-height: 24px; }
   .task-row .deadline, .task-row .note-body, .task-row .task-actions { margin-left: 56px; }
   .task-row .deadline { min-height: 20px; }
+  .task-priority-tools, .task-completed-date { margin-left: 56px; margin-right: 44px; }
   .task-steps { margin-top: 16px; }
 }

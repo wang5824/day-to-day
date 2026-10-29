@@ -1,5 +1,49 @@
 import { dateKey, type Note, type Plan, type Planner } from "./domain";
 
+export const TASK_RETENTION_MS = 14 * 24 * 60 * 60 * 1000;
+
+export function orderedTasks(data: Planner): Note[] {
+  const order = new Map((data.taskOrder ?? []).map((id, index) => [id, index]));
+  return data.notes.slice().sort((a, b) =>
+    (order.get(a.id) ?? order.size) - (order.get(b.id) ?? order.size) ||
+    (a.deadline || "9999").localeCompare(b.deadline || "9999") || b.createdAt.localeCompare(a.createdAt));
+}
+
+export function setTaskOrder(data: Planner, ids: string[]): Planner {
+  const active = data.notes.filter((n) => !n.done);
+  if (ids.length !== active.length || new Set(ids).size !== ids.length ||
+      ids.some((id) => !active.some((n) => n.id === id)))
+    throw Error("과제·할 일 목록이 변경됐어요. 최신 목록에서 다시 순서를 바꿔 주세요.");
+  let index = 0;
+  return { ...data, taskOrder: orderedTasks(data).map((n) => n.done ? n.id : ids[index++]) };
+}
+
+// Legacy completed tasks receive a full retention period on their first load.
+// Remove the task itself, but preserve its linked calendar plans as independent history.
+export function maintainTasks(data: Planner, now = new Date().toISOString()): Planner {
+  const expired = new Set(data.notes.filter((n) => n.done && n.completedAt &&
+    Date.parse(now) - Date.parse(n.completedAt) >= TASK_RETENTION_MS).map((n) => n.id));
+  let changed = expired.size > 0;
+  const notes = data.notes.filter((n) => !expired.has(n.id)).map((n) => {
+    if (n.done && !n.completedAt) { changed = true; return { ...n, completedAt: now }; }
+    if (!n.done && n.completedAt) {
+      changed = true;
+      const { completedAt: _completed, ...active } = n;
+      return active;
+    }
+    return n;
+  });
+  if (!changed) return data;
+  return { ...data, notes,
+    ...(data.taskOrder ? { taskOrder: data.taskOrder.filter((id) => !expired.has(id)) } : {}),
+    plans: data.plans.map((p) => {
+      if (!p.noteId || !expired.has(p.noteId)) return p;
+      const { noteId: _note, stepId: _step, ...standalone } = p;
+      return standalone;
+    }),
+  };
+}
+
 export function taskPlan(data: Planner, noteId: string, stepId?: string) {
   return data.plans.find((p) => p.noteId === noteId && p.stepId === stepId);
 }
@@ -32,7 +76,7 @@ function updateUnit(note: Note, plan: Plan, done: boolean, title?: string): Note
 }
 
 // Run in the same save transaction as every plan mutation, including carryover.
-export function reconcileTasks(previous: Planner, next: Planner): Planner {
+export function reconcileTasks(previous: Planner, next: Planner, now = new Date().toISOString()): Planner {
   let notes = next.notes;
   const oldPlans = new Map(previous.plans.map((p) => [p.id, p]));
   for (const plan of next.plans) {
@@ -47,7 +91,20 @@ export function reconcileTasks(previous: Planner, next: Planner): Planner {
     if (removed.noteId && !taskPlan(next, removed.noteId, removed.stepId))
       notes = notes.map((n) => n.id === removed.noteId ? updateUnit(n, removed, false) : n);
   }
-  return notes === next.notes ? next : { ...next, notes };
+  const oldNotes = new Map(previous.notes.map((n) => [n.id, n]));
+  notes = notes.map((n) => {
+    const old = oldNotes.get(n.id);
+    const completedAt = n.done ? (old?.done ? old.completedAt ?? n.completedAt ?? now : now) : undefined;
+    if (n.completedAt === completedAt) return n;
+    const { completedAt: _completed, ...rest } = n;
+    return { ...rest, ...(completedAt ? { completedAt } : {}) };
+  });
+  const existing = new Set(notes.map((n) => n.id));
+  const baseOrder = next.taskOrder !== previous.taskOrder && next.taskOrder
+    ? next.taskOrder : orderedTasks(previous).map((n) => n.id);
+  const order = baseOrder.filter((id) => existing.has(id));
+  const known = new Set(order);
+  return maintainTasks({ ...next, notes, taskOrder: [...order, ...notes.filter((n) => !known.has(n.id)).map((n) => n.id)] }, now);
 }
 
 export function toggleTask(data: Planner, noteId: string, stepId?: string): Planner {

@@ -47,7 +47,7 @@ import { SortablePlans } from "./SortablePlans";
 import { orderedItemsFor, setDayItemOrder } from "./planOrder";
 import { Calendar, Timeline, Routines } from "./PlannerViews";
 import { TaskBoard } from "./TaskBoard";
-import { taskPlan, savePlan, saveTask, deleteTask, toggleTask } from "./tasks";
+import { taskPlan, savePlan, saveTask, deleteTask, toggleTask, setTaskOrder } from "./tasks";
 import { Journal } from "./Journal";
 import { Login } from "./Login";
 import { FriendsPage, FriendStrip, FriendDetails, useFriends } from "./Friends";
@@ -442,6 +442,7 @@ export default function App() {
               )}{" "}
               {page === "notes" && (
                 <TaskBoard
+                  onReorder={(ids) => commit((d) => setTaskOrder(d, ids))}
                   data={data}
                   busy={busy}
                   onAdd={() => setNoteSeed(null)}

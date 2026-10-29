@@ -24,6 +24,7 @@ export type Note = {
   body: string;
   done: boolean;
   createdAt: string;
+  completedAt?: string;
   steps?: TaskStep[];
 };
 export type Journal = {
@@ -43,6 +44,7 @@ export type Planner = {
   journals: Journal[];
   photos: Photo[];
   dayOrder?: Record<string, string[]>;
+  taskOrder?: string[];
 };
 export type DayItem = Plan & { routineId?: string };
 export const COLORS = [
@@ -236,6 +238,10 @@ export function assertPlanner(value: unknown): asserts value is Planner {
   )
     throw Error("지원하지 않는 데이터 형식이에요.");
   if (d.categories.length > 40) throw Error("카테고리는 최대 40개예요.");
+  if (d.taskOrder !== undefined && (!Array.isArray(d.taskOrder) ||
+      d.taskOrder.some((id) => typeof id !== "string" || !id) ||
+      new Set(d.taskOrder).size !== d.taskOrder.length))
+    throw Error("과제·할 일 순서 형식이 올바르지 않아요.");
   if (d.dayOrder !== undefined) {
     if (!d.dayOrder || typeof d.dayOrder !== "object" || Array.isArray(d.dayOrder))
       throw Error("계획 순서 형식이 올바르지 않아요.");
@@ -291,6 +297,9 @@ export function assertPlanner(value: unknown): asserts value is Planner {
     )
       throw Error("과제·할 일 형식을 확인해 주세요.");
   for (const n of d.notes) {
+    if (n.completedAt !== undefined && (typeof n.completedAt !== "string" ||
+        !Number.isFinite(Date.parse(n.completedAt))))
+      throw Error("과제·할 일 완료 시각이 올바르지 않아요.");
     if (n.steps !== undefined && (!Array.isArray(n.steps) || !n.steps.length || n.steps.length > 100 ||
         n.steps.some((s) => !s || typeof s.id !== "string" || !s.id || typeof s.title !== "string" ||
           !s.title.trim() || s.title.length > 200 || typeof s.done !== "boolean") ||
