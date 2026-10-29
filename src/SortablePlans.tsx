@@ -180,8 +180,9 @@ export function SortablePlans({ items, data, busy, variant, onEdit, onToggle, on
               )}
               <button className="todo-title grow" onClick={() => onEdit(item)} disabled={editing}>
                 <strong>
-                  {variant === "sidebar" && !item.start && <><i style={{ background: category.color }} /> </>}
-                  {item.routineId && <Repeat2 size={13} />} {item.title}
+                  {variant === "sidebar" && !item.start && <i aria-hidden="true" style={{ background: category.color }} />}
+                  {item.routineId && <Repeat2 size={13} />}
+                  <span>{item.title}</span>
                 </strong>
                 {(item.start || variant === "agenda") && <small>
                   <i style={{ background: category.color }} />

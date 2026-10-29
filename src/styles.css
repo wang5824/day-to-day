@@ -971,8 +971,16 @@ small,
 .todo-title strong {
   font-size: 14px;
   font-weight: 500;
-  display: block;
+  display: flex;
+  align-items: center;
+  gap: 5px;
   overflow-wrap: anywhere;
+}
+.todo-title strong > span {
+  min-width: 0;
+}
+.todo-title strong > svg {
+  flex-shrink: 0;
 }
 .todo-title small {
   display: flex;
