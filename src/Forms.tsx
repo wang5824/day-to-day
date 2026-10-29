@@ -105,11 +105,7 @@ export function TimeFields({
       <label className="switch-row">
         <span>
           <strong>시작·종료 시간 설정</strong>
-          <small>
-            {timed
-              ? "정해진 시간에 계획하기"
-              : "시간 미정 · 시간 없이 가볍게 계획하기"}
-          </small>
+          {timed && <small>정해진 시간에 계획하기</small>}
         </span>
         <input
           type="checkbox"
@@ -298,7 +294,7 @@ export function PlanForm({
               {availableNotes.map((n) => (
                 <div key={n.id} className="task-picker-group">
                   <strong>{n.title}</strong>
-                  <small>{n.deadline ? `${dateLabel(n.deadline)} 마감 · ${deadlineLabel(n.deadline)}` : "마감일 없음"}</small>
+                  {n.deadline && <small>{dateLabel(n.deadline)} 마감 · {deadlineLabel(n.deadline)}</small>}
                   {(n.steps ?? [{ id: undefined, title: n.title, done: n.done }]).filter((s) => !s.done).map((s) => {
                     const existing = taskPlan(data, n.id, s.id);
                     return <button type="button" className="task-picker-option" key={s.id ?? n.id}
@@ -319,7 +315,7 @@ export function PlanForm({
         )}
         {linkedNote && <div className="task-link-info">
           <strong>연결된 과제·할 일 · {linkedNote.title}</strong>
-          <span>{linkedNote.deadline ? `${dateLabel(linkedNote.deadline)} 마감 · ${deadlineLabel(linkedNote.deadline)}` : "마감일 없음"}</span>
+          {linkedNote.deadline && <span>{dateLabel(linkedNote.deadline)} 마감 · {deadlineLabel(linkedNote.deadline)}</span>}
           <small>{linkedNote.steps ? "이 할 일을 완료하면 전체 진행률에 반영돼요." : "계획을 완료하면 연결된 항목도 함께 완료돼요."}</small>
           {!editing && <button type="button" className="text-button" onClick={() => setLink({ noteId: undefined, stepId: undefined })}>연결 해제</button>}
         </div>}

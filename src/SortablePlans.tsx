@@ -179,12 +179,16 @@ export function SortablePlans({ items, data, busy, variant, onEdit, onToggle, on
                 </button>
               )}
               <button className="todo-title grow" onClick={() => onEdit(item)} disabled={editing}>
-                <strong>{item.routineId && <Repeat2 size={13} />} {item.title}</strong>
-                <small>
+                <strong>
+                  {variant === "sidebar" && !item.start && <><i style={{ background: category.color }} /> </>}
+                  {item.routineId && <Repeat2 size={13} />} {item.title}
+                </strong>
+                {(item.start || variant === "agenda") && <small>
                   <i style={{ background: category.color }} />
-                  {variant === "agenda" && `${category.name} · `}
-                  {item.start ? `${item.start}–${item.end}` : "시간 미정"}
-                </small>
+                  {variant === "agenda" && category.name}
+                  {variant === "agenda" && item.start && " · "}
+                  {item.start && `${item.start}–${item.end}`}
+                </small>}
                 <PlanOrigin plan={item} />
               </button>
               {editing && (

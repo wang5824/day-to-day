@@ -65,23 +65,23 @@ export function TaskBoard({ data, busy, onAdd, onEdit, onSplit, onToggle, onPlan
         title={note.steps ? "나눈 할 일과 연결된 계획을 모두 함께 변경해요" : "연결된 계획도 함께 변경돼요"}
         onClick={() => onToggle(note)}>{note.done && <Check size={13} />}</button>
       <div className="grow">
-        {!note.done && index !== undefined && <div className="task-priority-tools">
-          <span className="task-rank" aria-label={`우선순위 ${index + 1}`}>{index + 1}</span>
-
-        </div>}
         {note.done && note.completedAt && <p className="hint task-completed-date">
           {new Date(note.completedAt).toLocaleDateString("ko-KR")} 완료
         </p>}
         <div className="task-overview">
           <div className="task-description">
-            <button className="note-title" onClick={() => onEdit(note)}>{note.title}</button>
-            <div className="deadline task-deadline">
-              {note.deadline && <span>{dateLabel(note.deadline)} 마감</span>}
-              <span className={`deadline-badge ${note.done ? "complete" : !note.deadline ? "undated" :
+            <div className="task-title-line">
+              {!note.done && index !== undefined &&
+                <span className="task-rank" aria-label={`우선순위 ${index + 1}`}>{index + 1}</span>}
+              <button className="note-title" onClick={() => onEdit(note)}>{note.title}</button>
+            </div>
+            {note.deadline && <div className="deadline task-deadline">
+              <span>{dateLabel(note.deadline)} 마감</span>
+              <span className={`deadline-badge ${note.done ? "complete" :
                 note.deadline < dateKey() ? "overdue" : note.deadline <= shiftDay(dateKey(), 3) ? "soon" : ""}`}>
                 {note.done ? "완료" : deadlineLabel(note.deadline)}
               </span>
-            </div>
+            </div>}
             {note.body && <p className="note-body">{note.body}</p>}
           </div>
           {!note.steps && <div className="task-actions">

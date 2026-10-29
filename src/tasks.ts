@@ -63,7 +63,7 @@ export function savePlan(data: Planner, plan: Plan): Planner {
 }
 
 export function deadlineLabel(deadline: string, today = dateKey()) {
-  if (!deadline) return "마감일 없음";
+  if (!deadline) return "";
   const days = Math.round((Date.parse(deadline) - Date.parse(today)) / 86_400_000);
   return days < 0 ? `마감 ${-days}일 지남` : days === 0 ? "오늘 마감" : `D-${days}`;
 }
