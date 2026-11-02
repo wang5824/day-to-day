@@ -299,29 +299,31 @@ export default function App() {
           </div>
         </header>
         <main>
-          <section className="page-heading">
-            <div>
-              <div className="eyebrow">A LITTLE PROGRESS, EVERY DAY</div>
-              <h1>{!isToday && page === "today" ? "선택한 하루, 나만의 속도로."
-                : !isToday && page === "journal" ? "선택한 하루를 기록해 보세요." : TITLES[page]}</h1>
-              <p>
-                {page === "notes"
-                  ? "마감일을 적어두고, 할 일을 하루 계획에 담아 보세요."
-                  : page === "journal"
-                    ? (isToday ? "배운 것, 느낀 것, 오래 기억하고 싶은 오늘." : `${dateLabel(date)} · 기억하고 싶은 이야기를 남겨 보세요.`)
-                    : page === "friends"
-                      ? "친구의 열심을 응원하고, 함께 성장해요."
-                      : "계획부터 실천까지, 차곡차곡 쌓이는 나의 기록."}
-              </p>
-            </div>
-            <button
-              className="primary"
-              onClick={() => (page === "notes" ? setNoteSeed(null) : add())}
-            >
-              <Plus size={17} />
-              {page === "notes" ? "과제·할 일 추가" : "계획 추가"}
-            </button>
-          </section>
+          <div className={page === "notes" ? "content-grid" : undefined}>
+            <section className="page-heading">
+              <div>
+                <div className="eyebrow">A LITTLE PROGRESS, EVERY DAY</div>
+                <h1>{!isToday && page === "today" ? "선택한 하루, 나만의 속도로."
+                  : !isToday && page === "journal" ? "선택한 하루를 기록해 보세요." : TITLES[page]}</h1>
+                <p>
+                  {page === "notes"
+                    ? "마감일을 적어두고, 할 일을 하루 계획에 담아 보세요."
+                    : page === "journal"
+                      ? (isToday ? "배운 것, 느낀 것, 오래 기억하고 싶은 오늘." : `${dateLabel(date)} · 기억하고 싶은 이야기를 남겨 보세요.`)
+                      : page === "friends"
+                        ? "친구의 열심을 응원하고, 함께 성장해요."
+                        : "계획부터 실천까지, 차곡차곡 쌓이는 나의 기록."}
+                </p>
+              </div>
+              <button
+                className="primary"
+                onClick={() => (page === "notes" ? setNoteSeed(null) : add())}
+              >
+                <Plus size={17} />
+                {page === "notes" ? "과제·할 일 추가" : "계획 추가"}
+              </button>
+            </section>
+          </div>
           {!supabase && (
             <div className="local-banner">
               <Leaf size={15} />
