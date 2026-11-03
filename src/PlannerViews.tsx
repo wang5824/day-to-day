@@ -72,7 +72,7 @@ export function Calendar({
   const match = (i: DayItem) => filter === "all" || i.categoryId === filter;
   const entries = days.map((day) => ({
     day,
-    list: itemsFor(data, day).filter(match),
+    list: orderedItemsFor(data, day).filter(match),
   }));
   const selectedItems = orderedItemsFor(data, date).filter(match);
   const monthCount = entries.reduce(
